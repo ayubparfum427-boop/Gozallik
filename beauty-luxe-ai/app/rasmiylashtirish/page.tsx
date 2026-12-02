@@ -2,11 +2,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { useAuth, useCatalog } from "@/components/Providers";
+import { useAuth, useCatalog, useSettings } from "@/components/Providers";
 import { Empty, TopBar } from "@/components/ui";
 import { IShield } from "@/components/Icons";
 import { useStore } from "@/lib/store";
-import { DELIVERY_METHODS, PAYMENT_METHODS } from "@/lib/catalog-data";
 import { computeTotals, type Promo } from "@/lib/pricing";
 import { som } from "@/lib/format";
 import type { LocalOrder } from "@/lib/types";
@@ -25,13 +24,16 @@ function formatPhone(v: string) {
 
 export default function Checkout() {
   const { byId } = useCatalog();
+  const settings = useSettings();
+  const DELIVERY_METHODS = settings.delivery.filter((d) => d.active);
+  const PAYMENT_METHODS = settings.payments.filter((p) => p.active);
   const { user } = useAuth();
   const router = useRouter();
   const s = useStore();
   const [promo, setPromo] = useState<Promo | null>(null);
   const [form, setForm] = useState({ name: "", phone: "+998 ", city: "Toshkent shahri", address: "", note: "" });
-  const [delivery, setDelivery] = useState("courier-tashkent");
-  const [payment, setPayment] = useState("cash");
+  const [delivery, setDelivery] = useState(settings.delivery.find((d) => d.active)?.id ?? "");
+  const [payment, setPayment] = useState(settings.payments.find((p) => p.active)?.id ?? "");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -42,10 +44,10 @@ export default function Checkout() {
       .then((j) => setPromo(j.promo ?? null));
   }, [s.promo]);
   useEffect(() => {
-    if (form.city !== "Toshkent shahri" && delivery === "courier-tashkent") setDelivery("regions");
-  }, [form.city, delivery]);
+    if (form.city !== "Toshkent shahri" && delivery === "courier-tashkent" && DELIVERY_METHODS.some((d) => d.id === "regions")) setDelivery("regions");
+  }, [form.city, delivery, DELIVERY_METHODS]);
 
-  const totals = useMemo(() => computeTotals(s.cart, byId, promo, delivery), [s.cart, byId, promo, delivery]);
+  const totals = useMemo(() => computeTotals(s.cart, byId, promo, delivery, settings.delivery), [s.cart, byId, promo, delivery, settings.delivery]);
   useEffect(() => {
     if (s.hydrated && s.cart.length) track("checkout_start", { items: s.cart.length });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -71,6 +73,8 @@ export default function Checkout() {
       if (!r.ok) throw new Error(j.error || "Buyurtma yuborilmadi");
       const order: LocalOrder = j.order;
       s.addOrder(order);
+      // keyinchalik “mahsulot sizga qanday ta'sir qildi?” deb so'rash uchun (atir va aksessuarlardan tashqari)
+      s.addPurchases(order, (pid) => ["atir", "aksessuar"].includes(byId.get(pid)?.category ?? ""));
       track("order_placed", { number: order.number, orderId: order.id, total: order.total, items: order.items.length });
       s.clearCart();
       router.replace(`/buyurtma/${order.id}`);
@@ -152,6 +156,12 @@ export default function Checkout() {
           {totals.discount > 0 && <div className="flex justify-between text-emerald-700"><span>Chegirma</span><span>−{som(totals.discount)}</span></div>}
           <div className="flex justify-between"><span className="text-espresso-muted">Yetkazish</span><span>{totals.deliveryFee ? som(totals.deliveryFee) : "Bepul"}</span></div>
         </section>
+        {settings.store.policy && (
+          <details className="rounded-2xl bg-cream p-3.5 text-[12.5px]">
+            <summary className="cursor-pointer font-semibold">Qaytarish va almashtirish shartlari</summary>
+            <p className="mt-2 whitespace-pre-line leading-relaxed text-espresso-soft">{settings.store.policy}</p>
+          </details>
+        )}
         {err && <p className="rounded-2xl bg-red-50 p-3 text-[13px] text-red-800">{err}</p>}
       </div>
 

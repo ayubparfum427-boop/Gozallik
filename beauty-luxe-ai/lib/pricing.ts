@@ -1,4 +1,6 @@
 import { DELIVERY_METHODS } from "./catalog-data";
+
+type Method = { id: string; fee: number; freeFrom: number };
 import type { CartLine, Product } from "./types";
 
 export interface Promo {
@@ -24,14 +26,14 @@ export function promoDiscount(subtotal: number, promo: Promo | null): number {
   return Math.min(promo.value, subtotal);
 }
 
-export function deliveryFee(methodId: string, afterDiscount: number): number {
-  const m = DELIVERY_METHODS.find((d) => d.id === methodId);
+export function deliveryFee(methodId: string, afterDiscount: number, methods: Method[] = DELIVERY_METHODS): number {
+  const m = methods.find((d) => d.id === methodId);
   if (!m) return 0;
   if (m.freeFrom && afterDiscount >= m.freeFrom) return 0;
   return m.fee;
 }
 
-export function computeTotals(lines: CartLine[], byId: Map<string, Product>, promo: Promo | null, methodId?: string) {
+export function computeTotals(lines: CartLine[], byId: Map<string, Product>, promo: Promo | null, methodId?: string, methods?: Method[]) {
   let subtotal = 0;
   const priced = lines
     .map((l) => {
@@ -43,6 +45,6 @@ export function computeTotals(lines: CartLine[], byId: Map<string, Product>, pro
     })
     .filter(Boolean) as { line: CartLine; product: Product; price: number }[];
   const discount = promoDiscount(subtotal, promo);
-  const fee = methodId ? deliveryFee(methodId, subtotal - discount) : 0;
+  const fee = methodId ? deliveryFee(methodId, subtotal - discount, methods) : 0;
   return { priced, subtotal, discount, deliveryFee: fee, total: subtotal - discount + fee };
 }

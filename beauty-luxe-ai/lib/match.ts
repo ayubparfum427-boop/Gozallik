@@ -3,6 +3,7 @@
 import { deltaE, hexToLab, type Lab } from "./color";
 import { STYLES } from "./catalog-data";
 import { unitPrice } from "./pricing";
+import { isSafe } from "./sensitivity";
 import type {
   BeautyProfile, CategoryId, Coverage, FaceFinish, LipFamily, LipFinish, Product, Shade, StyleId, TryOnKind, TryOnLayers, Undertone
 } from "./types";
@@ -64,6 +65,7 @@ export function lipstickMatches(
   profile: BeautyProfile,
   opts: { style?: StyleId; finish?: LipFinish; family?: LipFamily; limit?: number } & Filters = {}
 ): Rec[] {
+  products = products.filter((p) => isSafe(p, profile.sensitivities, profile.avoidProducts));
   const style = opts.style ?? profile.style;
   const finish = opts.finish ?? profile.lipFinish;
   const ut = profile.analysis?.undertone ?? profile.undertone;
@@ -169,6 +171,7 @@ export function foundationMatches(
   profile: BeautyProfile,
   opts: { coverage?: Coverage; finish?: FaceFinish; kinds?: TryOnKind[]; limit?: number } & Filters = {}
 ): Rec[] {
+  products = products.filter((p) => isSafe(p, profile.sensitivities, profile.avoidProducts));
   const kinds = opts.kinds ?? BASE_KINDS;
   const coverage = opts.coverage ?? profile.coverage;
   const finish = opts.finish ?? profile.faceFinish;
@@ -216,7 +219,7 @@ function pickTint(products: Product[], kind: TryOnKind, profile: BeautyProfile, 
   const ut = profile.analysis?.undertone ?? profile.undertone;
   let best: Rec | null = null;
   for (const p of products) {
-    if (p.tryOn !== kind || p.stock <= 0) continue;
+    if (p.tryOn !== kind || p.stock <= 0 || !isSafe(p, profile.sensitivities, profile.avoidProducts)) continue;
     if (profile.brands?.length && !profile.brands.includes(p.brand)) continue;
     for (const s of p.shades) {
       let score = p.rating / 5 + (p.styles.includes(style) ? 1.5 : 0);
@@ -260,6 +263,7 @@ export interface LookSlot extends Rec {
 }
 
 export function buildFullLook(products: Product[], style: StyleId, profile: BeautyProfile) {
+  products = products.filter((p) => isSafe(p, profile.sensitivities, profile.avoidProducts));
   const r = RECIPES[style];
   const slots: LookSlot[] = [];
   const layers: TryOnLayers = {};
@@ -348,7 +352,7 @@ export function candidatesFor(products: Product[], cat: CategoryId, o: BoxOption
   };
   const occ = occasionTags[o.occasion] ?? [];
   return products
-    .filter((p) => p.category === cat && p.stock > 0 && (o.brands.length === 0 || o.brands.includes(p.brand)))
+    .filter((p) => p.category === cat && p.stock > 0 && (o.brands.length === 0 || o.brands.includes(p.brand)) && isSafe(p, profile.sensitivities, profile.avoidProducts))
     .map((p) => {
       let shade: Shade | undefined;
       const reasons: string[] = [];

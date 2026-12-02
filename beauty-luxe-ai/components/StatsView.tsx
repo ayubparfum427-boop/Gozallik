@@ -101,7 +101,7 @@ export function StatsView({ stats, days }: { stats: Stats; days: number }) {
                   <span className="tabular-nums"><b>{f.count}</b> <span className="text-espresso-muted">· {pct(f.count / first)}</span></span>
                 </div>
                 <div className="mt-1 h-3 overflow-hidden rounded-full bg-cream">
-                  <div className="h-full rounded-full" style={{ width: `${(f.count / first) * 100}%`, background: "linear-gradient(90deg,#C9A56A,#9C7A43)" }} />
+                  <div className="h-full rounded-full bg-champagne" style={{ width: `${(f.count / first) * 100}%` }} />
                 </div>
                 {i > 0 && drop > 0 && <div className="mt-0.5 text-[10.5px] text-red-700">−{pct(drop)} shu bosqichda to‘xtadi</div>}
               </div>
@@ -121,10 +121,12 @@ export function StatsView({ stats, days }: { stats: Stats; days: number }) {
       <Bars title="Ko‘p qidirilganlar" items={stats.searches} />
       {stats.zeroSearches.length > 0 && <Bars title="Qidirildi, lekin topilmadi" items={stats.zeroSearches} hint="Bu mahsulotlarni katalogga qo‘shishni o‘ylab ko‘ring" />}
 
+      <FeedbackTable items={stats.feedback} />
+
       <div className="card p-4">
         <div className="flex items-center justify-between">
           <h3 className="font-serif text-[19px] font-semibold">Oxirgi tashriflar</h3>
-          <label className="flex items-center gap-1.5 text-[12px]"><input type="checkbox" checked={onlyOrders} onChange={(e) => setOnlyOrders(e.target.checked)} className="accent-[#B8955A]" /> faqat buyurtma berganlar</label>
+          <label className="flex items-center gap-1.5 text-[12px]"><input type="checkbox" checked={onlyOrders} onChange={(e) => setOnlyOrders(e.target.checked)} className="accent-champagne" /> faqat buyurtma berganlar</label>
         </div>
         <p className="mt-0.5 text-[11.5px] text-espresso-muted">Har bir mijoz ilovada nimalar qilgani va qayerda to‘xtagani (anonim; buyurtma berganlarning ismi buyurtmadan olinadi)</p>
         <div className="mt-3 divide-y divide-line">
@@ -154,5 +156,34 @@ export function StatsView({ stats, days }: { stats: Stats; days: number }) {
         </div>
       </div>
     </div>
+  );
+}
+
+export function FeedbackTable({ items }: { items: Stats["feedback"] }) {
+  return (
+      <div className="card p-4">
+        <h3 className="font-serif text-[19px] font-semibold">Mahsulotlar bo‘yicha mijoz fikri</h3>
+        <p className="mt-0.5 text-[11.5px] text-espresso-muted">Xariddan 7 kun o‘tib so‘raladi (butun davr). Noqulaylik ko‘p bo‘lgan mahsulot tavsifi va tarkibini qayta ko‘rib chiqing.</p>
+        {items.length === 0 ? (
+          <p className="mt-3 text-[12.5px] text-espresso-muted">Hozircha fikr yo‘q</p>
+        ) : (
+          <div className="mt-3 divide-y divide-line">
+            {items.map((f) => (
+              <div key={f.product} className="py-2.5">
+                <div className="flex justify-between gap-3 text-[13px]">
+                  <span className="min-w-0 truncate font-medium">{f.product}</span>
+                  <span className={`shrink-0 text-[12px] font-semibold ${f.reactionRate >= 0.15 ? "text-red-700" : "text-espresso-muted"}`}>{f.total} ta fikr · noqulaylik {pct(f.reactionRate)}</span>
+                </div>
+                <div className="mt-1 flex h-2 overflow-hidden rounded-full bg-cream">
+                  <span className="bg-emerald-600" style={{ width: `${(f.liked / f.total) * 100}%` }} />
+                  <span className="bg-sand" style={{ width: `${(f.neutral / f.total) * 100}%` }} />
+                  <span className="bg-red-600" style={{ width: `${(f.reaction / f.total) * 100}%` }} />
+                </div>
+                <div className="mt-1 text-[11px] text-espresso-muted">Yoqdi {f.liked} · Farq sezilmadi {f.neutral} · Noqulaylik {f.reaction}{f.symptoms.length ? ` — ${f.symptoms.join(", ")}` : ""}</div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
   );
 }

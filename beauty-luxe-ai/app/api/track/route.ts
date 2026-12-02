@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminSupabase } from "@/lib/supabase/server";
 
-const NAMES = new Set(["session_start", "page_view", "camera_open", "camera_start", "tryon_shade", "photo_capture", "add_to_cart", "checkout_start", "order_placed", "analysis_done", "match_built", "routine_built", "look_built", "box_built", "ai_message", "search"]);
+const NAMES = new Set(["session_start", "page_view", "camera_open", "camera_start", "tryon_shade", "photo_capture", "add_to_cart", "checkout_start", "order_placed", "analysis_done", "match_built", "routine_built", "look_built", "box_built", "ai_message", "search", "social_click"]);
 
 function device(ua: string) {
   const os = /iPhone|iPad|iPod/i.test(ua) ? "iOS" : /Android/i.test(ua) ? "Android" : /Windows/i.test(ua) ? "Windows" : /Mac OS/i.test(ua) ? "Mac" : "Boshqa";

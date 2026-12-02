@@ -5,14 +5,28 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        ivory: "#FBF7F1",
-        cream: "#F4ECE2",
-        beige: "#EADFD1",
-        sand: "#D9C8B4",
-        champagne: { DEFAULT: "#B8955A", light: "#D9BF8C", soft: "#EFE2C8", deep: "#8E6F3C" },
-        blush: { DEFAULT: "#E7C3BD", soft: "#F5E3DF", deep: "#C98F88" },
-        espresso: { DEFAULT: "#2A1C16", soft: "#4A3830", muted: "#7B6A60" },
-        line: "#E8DDD0"
+        // Ranglar CSS o'zgaruvchilari orqali: mijoz ilovasi — champagne/espresso, admin panel — yashil/oq/qora (globals.css)
+        ivory: "rgb(var(--c-ivory) / <alpha-value>)",
+        cream: "rgb(var(--c-cream) / <alpha-value>)",
+        beige: "rgb(var(--c-beige) / <alpha-value>)",
+        sand: "rgb(var(--c-sand) / <alpha-value>)",
+        champagne: {
+          DEFAULT: "rgb(var(--c-champagne) / <alpha-value>)",
+          light: "rgb(var(--c-champagne-light) / <alpha-value>)",
+          soft: "rgb(var(--c-champagne-soft) / <alpha-value>)",
+          deep: "rgb(var(--c-champagne-deep) / <alpha-value>)"
+        },
+        blush: {
+          DEFAULT: "rgb(var(--c-blush) / <alpha-value>)",
+          soft: "rgb(var(--c-blush-soft) / <alpha-value>)",
+          deep: "rgb(var(--c-blush-deep) / <alpha-value>)"
+        },
+        espresso: {
+          DEFAULT: "rgb(var(--c-espresso) / <alpha-value>)",
+          soft: "rgb(var(--c-espresso-soft) / <alpha-value>)",
+          muted: "rgb(var(--c-espresso-muted) / <alpha-value>)"
+        },
+        line: "rgb(var(--c-line) / <alpha-value>)"
       },
       fontFamily: {
         serif: ['"Cormorant Garamond"', "Georgia", "serif"],
@@ -21,7 +35,7 @@ const config: Config = {
       boxShadow: {
         soft: "0 10px 30px -12px rgba(42,28,22,0.18)",
         card: "0 2px 10px -2px rgba(42,28,22,0.06), 0 12px 32px -18px rgba(42,28,22,0.22)",
-        glow: "0 8px 30px -6px rgba(184,149,90,0.55)"
+        glow: "0 8px 30px -6px rgb(var(--c-champagne) / 0.55)"
       },
       borderRadius: { "4xl": "2rem" },
       keyframes: {

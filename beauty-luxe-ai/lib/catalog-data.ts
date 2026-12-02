@@ -722,6 +722,7 @@ const BASE_PRODUCTS: Product[] = [
   {
     id: "p-hydra-cream",
     slug: "hydra-cloud-cream",
+    sizes: [{ id: "full", label: "50 ml", price: 329000 }, { id: "mini", label: "Probnik 10 ml", price: 69000 }],
     concerns: ["Quruqlik", "Xiralik"],
     routine: { step: "moisturize", time: "both" },
     brand: "Sève Botanique",
@@ -793,6 +794,7 @@ const BASE_PRODUCTS: Product[] = [
   {
     id: "p-vitc-serum",
     slug: "radiance-c-serum",
+    sizes: [{ id: "full", label: "30 ml", price: 389000 }, { id: "mini", label: "Probnik 5 ml", price: 79000 }],
     brand: "Lumière Kora",
     name: "Radiance C — vitamin C serum",
     category: "serum",

@@ -1,6 +1,7 @@
 // AI qo'shimcha taklif: tanlangan mahsulotga katalogdan nima mos kelishini qoidalar asosida topadi.
 import { deltaE, hexToLab } from "./color";
 import type { BeautyProfile, Product, Shade } from "./types";
+import { isSafe } from "./sensitivity";
 
 export interface Complement {
   product: Product;
@@ -25,6 +26,7 @@ function closestShade(p: Product, hex: string, family?: string): Shade | undefin
 }
 
 export function complementsFor(product: Product, products: Product[], profile: BeautyProfile, shade?: Shade, limit = 3): Complement[] {
+  products = products.filter((p) => isSafe(p, profile.sensitivities, profile.avoidProducts));
   const out: Complement[] = [];
   const push = (p: Product | undefined, reason: string, s?: Shade) => {
     if (p && p.id !== product.id && !out.some((o) => o.product.id === p.id)) out.push({ product: p, reason, shade: s ?? (p.shades.length === 1 ? p.shades[0] : undefined) });

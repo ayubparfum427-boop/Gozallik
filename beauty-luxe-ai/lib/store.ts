@@ -12,6 +12,20 @@ export interface OwnedPoll {
   createdAt: number;
 }
 
+export type FeedbackResult = "liked" | "neutral" | "reaction";
+export interface Purchase {
+  id: string;
+  orderNumber: string;
+  productId: string;
+  shadeId?: string;
+  sizeId?: string;
+  boughtAt: number;
+  feedback?: { result: FeedbackResult; symptoms?: string[]; at: number };
+  /** “farq sezilmadi” bo'lsa — keyinroq yana so'raymiz */
+  askAgainAt?: number;
+  asked?: number;
+}
+
 export interface Consent {
   /** Kamera nima uchun kerakligi tushuntirilgan va foydalanuvchi o'qigan */
   cameraExplained: boolean;
@@ -32,6 +46,7 @@ interface State {
   profile: BeautyProfile;
   orders: LocalOrder[];
   polls: OwnedPoll[];
+  purchases: Purchase[];
   consent: Consent;
   promo: string;
   hydrated: boolean;
@@ -57,6 +72,8 @@ interface State {
   setProfile: (p: Partial<BeautyProfile>) => void;
   clearProfile: () => void;
   addOrder: (o: LocalOrder) => void;
+  addPurchases: (o: LocalOrder, skip: (productId: string) => boolean) => void;
+  setFeedback: (id: string, result: FeedbackResult, symptoms?: string[]) => void;
   addPoll: (p: OwnedPoll) => void;
   removePoll: (id: string) => void;
   setConsent: (c: Partial<Consent>) => void;
@@ -78,6 +95,7 @@ export const useStore = create<State>()(
       profile: {},
       orders: [],
       polls: [],
+      purchases: [],
       consent: { cameraExplained: false, saveSnapshots: true, cloudSync: false },
       promo: "",
       hydrated: false,
@@ -151,6 +169,21 @@ export const useStore = create<State>()(
       setProfile: (p) => set((s) => ({ profile: { ...s.profile, ...p } })),
       clearProfile: () => set({ profile: {} }),
       addOrder: (o) => set((s) => ({ orders: [o, ...s.orders].slice(0, 50) })),
+      addPurchases: (o, skip) =>
+        set((s) => ({
+          purchases: [
+            ...o.items.filter((i) => !skip(i.productId)).map((i) => ({ id: uid("pur_"), orderNumber: o.number, productId: i.productId, shadeId: i.shadeId, sizeId: i.sizeId, boughtAt: o.createdAt })),
+            ...s.purchases
+          ].slice(0, 100)
+        })),
+      setFeedback: (id, result, symptoms) =>
+        set((s) => ({
+          purchases: s.purchases.map((p) =>
+            p.id === id
+              ? { ...p, feedback: { result, symptoms, at: Date.now() }, asked: (p.asked ?? 0) + 1, askAgainAt: result === "neutral" && !(p.asked ?? 0) ? Date.now() + 14 * 86400000 : undefined }
+              : p
+          )
+        })),
       addPoll: (p) => set((s) => ({ polls: [p, ...s.polls] })),
       removePoll: (id) => set((s) => ({ polls: s.polls.filter((p) => p.id !== id) })),
       setConsent: (c) => set((s) => ({ consent: { ...s.consent, ...c } })),

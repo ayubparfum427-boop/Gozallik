@@ -1,8 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CATEGORIES, COLLECTIONS } from "@/lib/catalog-data";
-import { useCatalog } from "@/components/Providers";
+import { useCatalog, useSettings } from "@/components/Providers";
 import { Empty, ProductCard, Sheet, TopBar } from "@/components/ui";
 import { IClose, IFilter, ISearch } from "@/components/Icons";
 import { LIP_FINISH_UZ, FACE_FINISH_UZ } from "@/lib/match";
@@ -23,7 +22,12 @@ import { useEffect } from "react";
 const norm = (s: string) => s.toLowerCase().replace(/[‘’'`ʻʼ]/g, "");
 
 export default function CatalogView() {
-  const { products, brands } = useCatalog();
+  const { products: allProducts, brands } = useCatalog();
+  const settings = useSettings();
+  const CATEGORIES = settings.categories.filter((c) => c.active);
+  const COLLECTIONS = settings.collections;
+  // yashirilgan kategoriyadagi mahsulotlar katalogda ko'rinmaydi
+  const products = useMemo(() => allProducts.filter((p) => !settings.categories.some((c) => c.id === p.category && !c.active)), [allProducts, settings.categories]);
   const sp = useSearchParams();
   const router = useRouter();
   const cat = sp.get("cat") ?? "";

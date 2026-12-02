@@ -201,6 +201,10 @@ export interface BeautyProfile {
   skinType?: string;
   concerns?: string[];
   analysis?: SkinAnalysis;
+  /** “Menga to'g'ri kelmaydi” — sezgirlik id'lari (lib/sensitivity.ts) */
+  sensitivities?: string[];
+  /** Mijozga noqulaylik bergan mahsulotlar — qayta tavsiya qilinmaydi */
+  avoidProducts?: string[];
 }
 
 export interface LocalOrder {

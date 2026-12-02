@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { adminContext } from "@/lib/admin-guard";
 import { getCatalog } from "@/lib/catalog";
-import { computeStats, type EventRow, type OrderRow } from "@/lib/stats";
+import { computeStats, type EventRow, type FeedbackRow, type OrderRow } from "@/lib/stats";
 
 export async function GET(req: Request) {
   const ctx = await adminContext();
@@ -24,6 +24,8 @@ export async function GET(req: Request) {
   const { products } = await getCatalog();
   const productNames = Object.fromEntries(products.map((p) => [p.slug, p.name.split(" — ")[0]]));
   const productById = Object.fromEntries(products.map((p) => [p.id, { name: p.name.split(" — ")[0], shades: Object.fromEntries(p.shades.map((s) => [s.id, s.name])) }]));
-  const stats = computeStats(events, (orders ?? []) as OrderRow[], { days, productNames, productById });
+  // mahsulot fikrlari — mahsulot sifatini ko'rish uchun butun davr bo'yicha
+  const { data: feedback } = await ctx.admin.from("product_feedback").select("product_id,result,symptoms").order("created_at", { ascending: false }).limit(5000);
+  const stats = computeStats(events, (orders ?? []) as OrderRow[], { days, productNames, productById, feedback: (feedback ?? []) as FeedbackRow[] });
   return NextResponse.json({ stats, days, eventsCount: events.length });
 }

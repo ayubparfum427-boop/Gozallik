@@ -18,7 +18,8 @@ export type EventName =
   | "look_built"
   | "box_built"
   | "ai_message"
-  | "search";
+  | "search"
+  | "social_click";
 
 const KEY_V = "bl-vid";
 const KEY_S = "bl-sid";

@@ -1,21 +1,23 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { useCatalog, useToast } from "@/components/Providers";
+import { useCatalog, useSettings, useToast } from "@/components/Providers";
 import { ProductCard, Price, Rating, TopBar } from "@/components/ui";
 import { ProductVisual } from "@/components/ProductVisual";
 import { IBag, ICamera, ICompare, IHeart, IMinus, IPlus, ISpark } from "@/components/Icons";
 import { useStore } from "@/lib/store";
-import { CATEGORIES } from "@/lib/catalog-data";
 import { COVERAGE_UZ, FACE_FINISH_UZ, LIP_FINISH_UZ, bestSkinShade, lipstickMatches } from "@/lib/match";
 import { unitPrice } from "@/lib/pricing";
 import { som } from "@/lib/format";
 import { complementsFor } from "@/lib/complements";
 import { Complements } from "@/components/Complements";
+import { conflicts } from "@/lib/sensitivity";
 import type { FaceFinish, LipFinish } from "@/lib/types";
 
 export default function ProductView({ id }: { id: string }) {
   const { byId, products } = useCatalog();
+  const settings = useSettings();
+  const CATEGORIES = settings.categories;
   const p = byId.get(id)!;
   const toast = useToast();
   const [shadeId, setShadeId] = useState(p.shades[0]?.id);
@@ -55,6 +57,8 @@ export default function ProductView({ id }: { id: string }) {
     return null;
   }, [p, profile]);
 
+  const warn = useMemo(() => conflicts(p, profile.sensitivities), [p, profile.sensitivities]);
+  const avoided = !!profile.avoidProducts?.includes(p.id);
   const complements = useMemo(() => complementsFor(p, products, profile, shade), [p, products, profile, shade]);
   const finishLabel = p.finish ? (LIP_FINISH_UZ[p.finish as LipFinish] ?? FACE_FINISH_UZ[p.finish as FaceFinish]) : null;
   const shadeStock = shade?.stock ?? p.stock;
@@ -80,6 +84,11 @@ export default function ProductView({ id }: { id: string }) {
       </div>
 
       <section className="px-5 pt-6">
+        {(warn.length > 0 || avoided) && (
+          <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 p-3.5 text-[12.5px] leading-relaxed text-red-900">
+            <b>Diqqat:</b> {avoided ? "siz bu mahsulotdan noqulaylik bo‘lganini belgilagansiz." : `tarkibida siz “to‘g‘ri kelmaydi” deb belgilagan narsa bor — ${warn.join(", ")}.`} Boshqa muqobilni tanlash tavsiya etiladi.
+          </div>
+        )}
         <div className="eyebrow">{p.brand}</div>
         <h1 className="h-display mt-2 text-[31px]">{p.name}</h1>
         <div className="mt-3 flex items-center gap-3">
@@ -126,6 +135,12 @@ export default function ProductView({ id }: { id: string }) {
           </div>
         )}
 
+        {p.routine && (
+          <p className="mt-4 rounded-2xl bg-cream p-3 text-[12px] leading-relaxed text-espresso-soft">
+            {p.sizes?.some((s) => s.id === "mini") ? "Birinchi marta olayotgan bo‘lsangiz, avval probnikni sinab ko‘ring. " : ""}Ishlatishdan oldin 48 soat quloq orqasida ozgina surib sinang; qizarish yoki qichishish bo‘lsa — ishlatmang.
+          </p>
+        )}
+
         {advice && (
           <div className="mt-6 rounded-3xl border border-champagne/30 bg-champagne-soft/30 p-4">
             <div className="flex items-center gap-2 text-[13px] font-semibold">
@@ -166,6 +181,12 @@ export default function ProductView({ id }: { id: string }) {
         </div>
         <p className="mt-4 text-[14px] leading-relaxed text-espresso-soft">{tab === "about" ? p.description : p.ingredients ?? "Ma’lumot kiritilmagan."}</p>
         {p.skinTypes && <p className="mt-3 text-[12.5px] text-espresso-muted">Teri turi: {p.skinTypes.join(", ")}</p>}
+        {settings.store.policy && (
+          <details className="mt-4 rounded-2xl bg-cream p-3.5 text-[12.5px]">
+            <summary className="cursor-pointer font-semibold">Qaytarish va almashtirish shartlari</summary>
+            <p className="mt-2 whitespace-pre-line leading-relaxed text-espresso-soft">{settings.store.policy}</p>
+          </details>
+        )}
         <div className="mt-4 flex flex-wrap gap-1.5">
           {p.tags.map((t) => (
             <span key={t} className="rounded-full bg-cream px-3 py-1 text-[11.5px] text-espresso-soft">#{t}</span>

@@ -20,6 +20,28 @@ export interface OrderRow {
 const TZ_OFFSET_H = 5; // Toshkent vaqti
 const dayKey = (iso: string) => new Date(new Date(iso).getTime() + TZ_OFFSET_H * 3600000).toISOString().slice(0, 10);
 
+export interface FeedbackRow {
+  product_id: string;
+  result: "liked" | "neutral" | "reaction";
+  symptoms: string[] | null;
+}
+
+export function feedbackStats(rows: FeedbackRow[], names: Record<string, string>) {
+  const m = new Map<string, { liked: number; neutral: number; reaction: number; symptoms: Map<string, number> }>();
+  rows.forEach((r) => {
+    const x = m.get(r.product_id) ?? { liked: 0, neutral: 0, reaction: 0, symptoms: new Map() };
+    x[r.result]++;
+    (r.symptoms ?? []).forEach((s) => x.symptoms.set(s, (x.symptoms.get(s) ?? 0) + 1));
+    m.set(r.product_id, x);
+  });
+  return Array.from(m.entries())
+    .map(([id, x]) => {
+      const total = x.liked + x.neutral + x.reaction;
+      return { product: names[id] ?? id, ...x, symptoms: Array.from(x.symptoms.entries()).sort((a, b) => b[1] - a[1]).map(([s, n]) => `${s} (${n})`), total, reactionRate: total ? x.reaction / total : 0 };
+    })
+    .sort((a, b) => b.reaction - a.reaction || b.total - a.total);
+}
+
 export const FUNNEL = [
   { id: "visit", label: "Ilovaga kirdi" },
   { id: "product", label: "Mahsulot ko‘rdi" },
@@ -72,7 +94,8 @@ const ACTION_LABEL: Record<string, string> = {
   look_built: "💋 Full Look",
   box_built: "🎁 Beauty Box",
   ai_message: "💬 AI ga yozdi",
-  search: "🔎 Qidirdi"
+  search: "🔎 Qidirdi",
+  social_click: "📣 Obuna tugmasini bosdi"
 };
 
 function source(meta: Record<string, unknown> | null): string {
@@ -99,7 +122,7 @@ const inc = (m: Map<string, number>, k: string, by = 1) => m.set(k, (m.get(k) ??
 export function computeStats(
   events: EventRow[],
   orders: OrderRow[],
-  opts: { days: number; productNames: Record<string, string>; productById: Record<string, { name: string; shades: Record<string, string> }> }
+  opts: { days: number; productNames: Record<string, string>; productById: Record<string, { name: string; shades: Record<string, string> }>; feedback?: FeedbackRow[] }
 ) {
   const names = opts.productNames;
   const evs = [...events].sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -208,7 +231,8 @@ export function computeStats(
       ["Full Look", ["look_built"]],
       ["Beauty Box", ["box_built"]],
       ["AI suhbat", ["ai_message"]],
-      ["Qidiruv", ["search"]]
+      ["Qidiruv", ["search"]],
+      ["Instagram / Telegram'ga o‘tdi", ["social_click"]]
     ];
     feat.forEach(([label, n]) => has(...n) && inc(features, label));
 
@@ -270,7 +294,8 @@ export function computeStats(
     features: top(features, 10),
     searches: top(searches, 8),
     zeroSearches: top(zeroSearches, 8),
-    sessions: sessionList.sort((a, b) => b.start.localeCompare(a.start)).slice(0, 60)
+    sessions: sessionList.sort((a, b) => b.start.localeCompare(a.start)).slice(0, 60),
+    feedback: feedbackStats(opts.feedback ?? [], Object.fromEntries(Object.entries(opts.productById).map(([id, p]) => [id, p.name])))
   };
 }
 

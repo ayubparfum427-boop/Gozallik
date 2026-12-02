@@ -148,3 +148,25 @@ create index if not exists events_created_idx on public.events (created_at desc)
 create index if not exists events_session_idx on public.events (session_id);
 alter table public.events enable row level security;
 -- anon uchun policy yo'q: yozish /api/track orqali, o'qish faqat admin API orqali
+
+-- ——— Mahsulot ta'siri haqida mijoz fikri (anonim) ———
+create table if not exists public.product_feedback (
+  id bigint generated always as identity primary key,
+  product_id text not null,
+  order_number text,
+  result text not null check (result in ('liked','neutral','reaction')),
+  symptoms text[],
+  visitor_id text,
+  created_at timestamptz default now()
+);
+create index if not exists product_feedback_product_idx on public.product_feedback (product_id);
+alter table public.product_feedback enable row level security;
+
+-- ——— Do'kon sozlamalari (admin paneldan: do'kon ma'lumotlari, bosh sahifa, kategoriyalar, yetkazish, Telegram...) ———
+create table if not exists public.settings (
+  key text primary key,
+  value jsonb not null,
+  updated_at timestamptz default now()
+);
+alter table public.settings enable row level security;
+-- anon uchun policy yo'q: o'qish/yozish faqat server orqali (Telegram tokeni maxfiy qoladi)

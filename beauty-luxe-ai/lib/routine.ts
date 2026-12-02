@@ -1,6 +1,7 @@
 // AI parvarish rejasi — deterministik qoidalar. Faqat katalogdagi, omborda bor mahsulotlar.
 import { unitPrice } from "./pricing";
 import type { Product, RoutineStep } from "./types";
+import { isSafe } from "./sensitivity";
 
 export const STEP_UZ: Record<RoutineStep, string> = {
   remove: "Makiyajni yechish",
@@ -25,6 +26,8 @@ export interface RoutineOptions {
   includeEye: boolean;
   includeWeekly: boolean;
   brands?: string[];
+  sensitivities?: string[];
+  avoidProducts?: string[];
 }
 
 export interface RoutineItem {
@@ -47,6 +50,7 @@ function score(p: Product, o: RoutineOptions): { s: number; reasons: string[] } 
   const reasons: string[] = [];
   if (o.brands?.length && !o.brands.includes(p.brand)) return null;
   if (p.stock <= 0) return null;
+  if (!isSafe(p, o.sensitivities, o.avoidProducts)) return null;
   if (o.skinType === "sezgir" && isActive(p)) return null; // sezgir teriga kuchli kislotalar/retinoid tavsiya qilinmaydi
   let s = p.rating / 5;
   const types = p.skinTypes ?? [];
@@ -160,4 +164,37 @@ export function guessSkinType(a: { midday: "porlaydi" | "tortiladi" | "tzona" | 
   if (a.midday === "tortiladi") return "quruq";
   if (a.midday === "tzona") return "aralash";
   return "normal";
+}
+
+export const hasMini = (p: Product) => !!p.sizes?.some((s) => s.id === "mini");
+const activeLike = (p: Product) => p.tags.some((t) => ["AHA", "BHA", "retinoid", "C vitamini"].includes(t));
+
+export interface StartWeek {
+  week: number;
+  title: string;
+  products: Product[];
+  tip: string;
+}
+
+/** Yangi vositalarni birdaniga emas, haftama-hafta kiritish rejasi — noqulaylik bo'lsa, sababini topish oson bo'ladi */
+export function startPlan(r: Routine): StartWeek[] {
+  const all = [...r.am, ...r.pm, ...r.weekly];
+  const uniq = (items: RoutineItem[]) => Array.from(new Map(items.map((i) => [i.product.id, i.product])).values());
+  const placed = new Set<string>();
+  const take = (pred: (i: RoutineItem) => boolean) => {
+    const list = uniq(all.filter((i) => pred(i) && !placed.has(i.product.id)));
+    list.forEach((p) => placed.add(p.id));
+    return list;
+  };
+  const w1 = take((i) => ["remove", "cleanse", "moisturize", "spf"].includes(i.step) && !activeLike(i.product));
+  const w2 = take((i) => ["tone", "serum", "eye"].includes(i.step) && !activeLike(i.product));
+  const w3 = take((i) => activeLike(i.product) && i.step !== "exfoliate" && i.step !== "mask");
+  const w4 = take(() => true);
+  const weeks: StartWeek[] = [
+    { week: 1, title: "Asos", products: w1, tip: "Faqat yuvish, namlantirish va SPF. Teringiz yangi vositalarga ko‘niksin." },
+    { week: 2, title: "Parvarishni kuchaytirish", products: w2, tip: "Bitta yangi vosita qo‘shing; teri tinch bo‘lsa — keyingisini 3–4 kundan so‘ng." },
+    { week: 3, title: "Faol ingrediyentlar", products: w3, tip: "Haftasiga 2–3 kechadan boshlang, asta-sekin ko‘paytiring. Ertalab SPF shart." },
+    { week: 4, title: "Haftalik parvarish", products: w4, tip: "Niqob yoki peeling — haftasiga 1–2 marta, faol serum ishlatmagan kechada." }
+  ];
+  return weeks.filter((w) => w.products.length);
 }

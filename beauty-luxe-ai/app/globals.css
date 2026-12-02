@@ -12,7 +12,25 @@
 
 :root {
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --c-ivory: 251 247 241; --c-cream: 244 236 226; --c-beige: 234 223 209; --c-sand: 217 200 180;
+  --c-champagne: 184 149 90; --c-champagne-light: 217 191 140; --c-champagne-soft: 239 226 200; --c-champagne-deep: 142 111 60;
+  --c-blush: 231 195 189; --c-blush-soft: 245 227 223; --c-blush-deep: 201 143 136;
+  --c-espresso: 42 28 22; --c-espresso-soft: 74 56 48; --c-espresso-muted: 123 106 96;
+  --c-line: 232 221 208;
 }
+
+/* ——— Admin panel: yashil · oq · qora ——— */
+.admin-theme {
+  --c-ivory: 247 249 248; --c-cream: 238 243 240; --c-beige: 226 234 229; --c-sand: 201 214 206;
+  --c-champagne: 14 138 85; --c-champagne-light: 111 207 159; --c-champagne-soft: 221 242 230; --c-champagne-deep: 10 107 65;
+  --c-blush: 183 228 199; --c-blush-soft: 234 246 239; --c-blush-deep: 47 158 107;
+  --c-espresso: 15 20 18; --c-espresso-soft: 42 50 46; --c-espresso-muted: 102 112 107;
+  --c-line: 225 231 227;
+  background: rgb(var(--c-ivory));
+  color: rgb(var(--c-espresso));
+}
+.admin-theme .btn-gold { background: linear-gradient(135deg, #19A866 0%, #0E8A55 55%, #0A6B41 100%); color: #fff; }
+.admin-theme .gold-text { background: linear-gradient(120deg, #0A6B41, #19A866); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
 html { -webkit-tap-highlight-color: transparent; }
 body {

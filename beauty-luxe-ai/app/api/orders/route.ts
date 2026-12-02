@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { getCatalog, getPromo } from "@/lib/catalog";
 import { computeTotals } from "@/lib/pricing";
-import { DELIVERY_METHODS, PAYMENT_METHODS } from "@/lib/catalog-data";
+import { getSettings, getTelegramConfig, sendTelegram } from "@/lib/settings";
+import { esc } from "@/lib/telegram";
+import { revalidateTag } from "next/cache";
 import { getAdminSupabase, getCurrentUser } from "@/lib/supabase/server";
 import type { CartLine, LocalOrder } from "@/lib/types";
 import { notifyOrder } from "@/lib/telegram";
@@ -22,7 +24,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Noto‘g‘ri so‘rov" }, { status: 400 });
   }
   if (!Array.isArray(b.items) || b.items.length === 0 || b.items.length > 50) return NextResponse.json({ error: "Savat bo‘sh" }, { status: 400 });
-  if (!DELIVERY_METHODS.some((d) => d.id === b.delivery) || !PAYMENT_METHODS.some((p) => p.id === b.payment))
+  const settings = await getSettings();
+  if (!settings.delivery.some((d) => d.id === b.delivery && d.active) || !settings.payments.some((p) => p.id === b.payment && p.active))
     return NextResponse.json({ error: "Yetkazish yoki to‘lov usuli noto‘g‘ri" }, { status: 400 });
   const phone = String(b.customer?.phone ?? "").replace(/\D/g, "");
   if (String(b.customer?.name ?? "").trim().length < 2 || phone.length !== 12) return NextResponse.json({ error: "Ism yoki telefon noto‘g‘ri" }, { status: 400 });
@@ -44,7 +47,7 @@ export async function POST(req: Request) {
     lines.push({ key: `${p.id}|${it.shadeId ?? ""}|${it.sizeId ?? ""}`, productId: p.id, shadeId: it.shadeId, sizeId: it.sizeId, qty });
   }
   const promo = b.promo ? await getPromo(b.promo) : null;
-  const t = computeTotals(lines, byId, promo, b.delivery);
+  const t = computeTotals(lines, byId, promo, b.delivery, settings.delivery);
   const now = new Date();
   const number = `BL-${now.toISOString().slice(2, 10).replace(/-/g, "")}-${Math.floor(1000 + Math.random() * 9000)}`;
   const items = t.priced.map(({ line, product, price }) => {
@@ -90,8 +93,29 @@ export async function POST(req: Request) {
     .single();
   if (error || !data) return NextResponse.json({ error: "Buyurtmani saqlab bo‘lmadi. Birozdan so‘ng qayta urinib ko‘ring." }, { status: 500 });
   await admin.from("order_items").insert(items.map((i) => ({ order_id: data.id, product_id: i.productId, shade_id: i.shadeId ?? null, size_id: i.sizeId ?? null, name: i.name, qty: i.qty, price: i.price })));
+  await reduceStock(admin, lines).catch(() => null);
 
   const order: LocalOrder = { id: data.id, number, createdAt: new Date(data.created_at).getTime(), total: t.total, subtotal: t.subtotal, discount: t.discount, deliveryFee: t.deliveryFee, status: "yangi", items, customer, delivery: b.delivery, payment: b.payment };
   await notifyOrder(order, b.customer.note);
   return NextResponse.json({ order });
+}
+
+/** Ombordan ayirish (umumiy va rang bo'yicha) + kam qolgan bo'lsa Telegramga ogohlantirish */
+async function reduceStock(admin: NonNullable<ReturnType<typeof getAdminSupabase>>, lines: CartLine[]) {
+  const cfg = await getTelegramConfig();
+  const low: string[] = [];
+  for (const l of lines) {
+    const { data: row } = await admin.from("products").select("id,name,stock,shades").eq("id", l.productId).maybeSingle();
+    if (!row) continue;
+    const stock = Math.max(0, Number(row.stock ?? 0) - l.qty);
+    const shades = Array.isArray(row.shades)
+      ? row.shades.map((s: { id: string; stock?: number; name: string }) => (s.id === l.shadeId && typeof s.stock === "number" ? { ...s, stock: Math.max(0, s.stock - l.qty) } : s))
+      : row.shades;
+    await admin.from("products").update({ stock, shades }).eq("id", row.id);
+    const sh = Array.isArray(shades) ? shades.find((s: { id: string }) => s.id === l.shadeId) : null;
+    if (stock <= cfg.lowStockThreshold) low.push(`${row.name} — ${stock} dona qoldi`);
+    else if (sh && typeof sh.stock === "number" && sh.stock <= cfg.lowStockThreshold) low.push(`${row.name} (${sh.name}) — ${sh.stock} dona qoldi`);
+  }
+  revalidateTag("catalog");
+  if (low.length && cfg.notify.lowStock) await sendTelegram(`📦 <b>Omborda kam qoldi</b>\n\n${low.map((x) => "• " + esc(x)).join("\n")}`, cfg);
 }

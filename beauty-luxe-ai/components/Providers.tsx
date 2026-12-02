@@ -4,6 +4,7 @@ import type { Product } from "@/lib/types";
 import { useStore } from "@/lib/store";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
+import { DEFAULT_SETTINGS, type PublicSettings } from "@/lib/settings-shared";
 
 interface CatalogCtx {
   products: Product[];
@@ -13,6 +14,9 @@ interface CatalogCtx {
   brands: string[];
 }
 const Ctx = createContext<CatalogCtx | null>(null);
+const SettingsCtx = createContext<PublicSettings>(DEFAULT_SETTINGS);
+/** Admin paneldan tahrirlanadigan do'kon sozlamalari */
+export const useSettings = () => useContext(SettingsCtx);
 
 export function useCatalog() {
   const c = useContext(Ctx);
@@ -29,7 +33,7 @@ export const useToast = () => useContext(ToastCtx);
 const AuthCtx = createContext<{ user: User | null; ready: boolean; enabled: boolean }>({ user: null, ready: false, enabled: false });
 export const useAuth = () => useContext(AuthCtx);
 
-export function Providers({ products, source, children }: { products: Product[]; source: "database" | "sample"; children: ReactNode }) {
+export function Providers({ products, source, settings, children }: { products: Product[]; source: "database" | "sample"; settings: PublicSettings; children: ReactNode }) {
   const value = useMemo(() => {
     const byId = new Map(products.map((p) => [p.id, p]));
     const bySlug = new Map(products.map((p) => [p.slug, p]));
@@ -69,6 +73,7 @@ export function Providers({ products, source, children }: { products: Product[];
   useCloudSync(user);
 
   return (
+    <SettingsCtx.Provider value={settings}>
     <Ctx.Provider value={value}>
       <AuthCtx.Provider value={{ user, ready, enabled: !!sb }}>
         <ToastCtx.Provider value={push}>
@@ -88,6 +93,7 @@ export function Providers({ products, source, children }: { products: Product[];
         </ToastCtx.Provider>
       </AuthCtx.Provider>
     </Ctx.Provider>
+    </SettingsCtx.Provider>
   );
 }
 

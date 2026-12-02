@@ -7,9 +7,10 @@ import { ProductVisual } from "@/components/ProductVisual";
 import { IBag, ISpark, ISun, IWand } from "@/components/Icons";
 import { useStore } from "@/lib/store";
 import { CONCERNS, SKIN_TYPES } from "@/lib/catalog-data";
-import { buildRoutine, guessSkinType, STEP_UZ, type Routine, type RoutineItem } from "@/lib/routine";
+import { buildRoutine, guessSkinType, hasMini, startPlan, STEP_UZ, type Routine, type RoutineItem } from "@/lib/routine";
 import { som } from "@/lib/format";
 import { track } from "@/lib/analytics";
+import { SensitivityPicker } from "@/components/SensitivityPicker";
 import { unitPrice } from "@/lib/pricing";
 
 const BUDGETS = [500000, 800000, 1200000, 2000000, 0];
@@ -34,7 +35,7 @@ export default function RoutinePage() {
 
   const canBuild = !!skinType;
   function build() {
-    const r = buildRoutine(products, { skinType, concerns, budget: budget || undefined, wearsMakeup, includeEye, includeWeekly, brands: selBrands });
+    const r = buildRoutine(products, { skinType, concerns, budget: budget || undefined, wearsMakeup, includeEye, includeWeekly, brands: selBrands, sensitivities: profile.sensitivities, avoidProducts: profile.avoidProducts });
     setRoutine(r);
     track("routine_built", { skinType, concerns, products: r.products.length, total: r.total });
     setProfile({ skinType, concerns });
@@ -92,6 +93,10 @@ export default function RoutinePage() {
             </div>
           </div>
           <div>
+            <div className="label">Menga to‘g‘ri kelmaydi (allergiya, sezgirlik)</div>
+            <SensitivityPicker />
+          </div>
+          <div>
             <div className="label">Butun reja uchun byudjet</div>
             <div className="flex flex-wrap gap-2">
               {BUDGETS.map((b) => (<button key={b} onClick={() => setBudget(b)} className={`chip ${budget === b ? "chip-active" : ""}`}>{b ? `${(b / 1000).toLocaleString("ru-RU")} ming` : "Cheklovsiz"}</button>))}
@@ -123,6 +128,26 @@ export default function RoutinePage() {
           <Block title="Kechqurun" icon={<span className="text-[15px]">☾</span>} items={routine.pm} />
           {routine.weekly.length > 0 && <Block title="Haftada 1–2 marta" icon={<IWand size={17} />} items={routine.weekly} />}
 
+          <div className="card mt-6 p-4">
+            <h2 className="font-serif text-[22px] font-semibold">Qanday boshlash kerak</h2>
+            <p className="mt-1 text-[12.5px] text-espresso-muted">Hammasini birdaniga boshlamang: noqulaylik bo‘lsa, qaysi mahsulotdan ekanini darhol bilasiz.</p>
+            <ol className="mt-3 space-y-3">
+              {startPlan(routine).map((w) => (
+                <li key={w.week} className="flex gap-3">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-espresso text-[11px] font-bold text-champagne-light">{w.week}-h</span>
+                  <div>
+                    <div className="text-[13.5px] font-semibold">{w.week}-hafta · {w.title}</div>
+                    <div className="text-[12px] text-espresso-soft">{w.products.map((p) => p.name.split(" — ")[0]).join(", ")}</div>
+                    <div className="mt-0.5 text-[11.5px] text-espresso-muted">{w.tip}</div>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <div className="mt-4 rounded-2xl bg-champagne-soft/40 p-3 text-[12px] leading-relaxed">
+              <b>Sinov (patch-test):</b> har yangi vositani avval 48 soat davomida quloq orqasiga yoki iyak ostiga ozgina surib ko‘ring. Qizarish, qichishish yoki toshma bo‘lsa — ishlatmang. Belgilar kuchli bo‘lsa yoki yuz shishsa, shifokorga murojaat qiling.
+            </div>
+          </div>
+
           {routine.notes.length > 0 && (
             <div className="mt-5 space-y-1.5 rounded-2xl bg-cream p-4">
               {routine.notes.map((n) => (<p key={n} className="text-[12.5px] leading-relaxed text-espresso-soft">• {n}</p>))}
@@ -137,7 +162,10 @@ export default function RoutinePage() {
               </div>
               {budget > 0 && <div className="text-[12px] text-emerald-700">Byudjet: {som(budget)}</div>}
             </div>
-            <button onClick={() => { routine.products.forEach((p) => add({ productId: p.id, shadeId: p.shades[0]?.id, sizeId: p.sizes?.[0]?.id })); toast(`${routine.products.length} ta mahsulot savatga qo‘shildi`, { label: "Savat", href: "/savat" }); }} className="btn-gold mt-3 w-full"><IBag size={18} /> Butun rejani savatga qo‘shish</button>
+            <button onClick={() => { routine.products.forEach((p) => add({ productId: p.id, shadeId: p.shades[0]?.id, sizeId: p.sizes?.find((s) => s.id !== "mini")?.id })); toast(`${routine.products.length} ta mahsulot savatga qo‘shildi`, { label: "Savat", href: "/savat" }); }} className="btn-gold mt-3 w-full"><IBag size={18} /> Butun rejani savatga qo‘shish</button>
+            {routine.products.some(hasMini) && (
+              <button onClick={() => { const minis = routine.products.filter(hasMini); minis.forEach((p) => add({ productId: p.id, sizeId: "mini" })); toast(`${minis.length} ta probnik savatga qo‘shildi`, { label: "Savat", href: "/savat" }); }} className="btn-ghost mt-2 w-full">Avval probniklarni sinab ko‘rish ({routine.products.filter(hasMini).length} ta)</button>
+            )}
             <Link href="/ai" className="btn-ghost mt-2 w-full">AI maslahatchiga savol berish</Link>
           </div>
         </section>
@@ -166,7 +194,7 @@ function Block({ title, icon, items }: { title: string; icon: React.ReactNode; i
               <Link href={`/mahsulot/${it.product.slug}`} className="line-clamp-2 text-[13.5px] font-medium leading-snug">{it.product.name}</Link>
               <div className="mt-0.5 text-[11.5px] text-espresso-soft">{it.reasons.slice(0, 2).join(" · ")}</div>
               {it.how && <div className="mt-1 text-[11px] text-espresso-muted">{it.how}</div>}
-              <div className="mt-1 text-[12.5px] font-semibold">{som(unitPrice(it.product))}</div>
+              <div className="mt-1 flex items-center gap-2 text-[12.5px] font-semibold">{som(unitPrice(it.product))}{hasMini(it.product) && <span className="rounded-full bg-champagne-soft px-2 py-0.5 text-[10.5px] font-semibold text-champagne-deep">probnik bor</span>}</div>
             </div>
           </li>
         ))}

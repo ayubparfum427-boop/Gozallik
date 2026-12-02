@@ -37,12 +37,21 @@ export async function getCurrentUser() {
   return data.user ?? null;
 }
 
-export async function requireAdmin() {
+export type AdminRole = "owner" | "operator";
+
+const list = (v?: string) => (v || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+
+/** Egasi — ADMIN_EMAILS, operator — OPERATOR_EMAILS (faqat buyurtmalar) */
+export async function getAdminUser(): Promise<{ user: NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>; role: AdminRole } | null> {
   const user = await getCurrentUser();
-  const admins = (process.env.ADMIN_EMAILS || "")
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-  if (!user || !user.email || !admins.includes(user.email.toLowerCase())) return null;
-  return user;
+  const email = user?.email?.toLowerCase();
+  if (!user || !email) return null;
+  if (list(process.env.ADMIN_EMAILS).includes(email)) return { user, role: "owner" };
+  if (list(process.env.OPERATOR_EMAILS).includes(email)) return { user, role: "operator" };
+  return null;
+}
+
+export async function requireAdmin() {
+  const a = await getAdminUser();
+  return a?.role === "owner" ? a.user : null;
 }

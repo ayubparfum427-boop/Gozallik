@@ -3,7 +3,10 @@ import "./globals.css";
 import { Providers } from "@/components/Providers";
 import { BottomNav } from "@/components/BottomNav";
 import { Analytics } from "@/components/Analytics";
+import { ShellWrapper } from "@/components/ShellWrapper";
+import { RegisterSW } from "@/components/RegisterSW";
 import { getCatalog } from "@/lib/catalog";
+import { getSettings } from "@/lib/settings";
 
 export const metadata: Metadata = {
   title: "Beauty Luxe AI — premium go‘zallik va virtual makiyaj",
@@ -22,14 +25,15 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const { products, source } = await getCatalog();
+  const [{ products, source }, settings] = await Promise.all([getCatalog(), getSettings()]);
   return (
     <html lang="uz">
       <body>
-        <Providers products={products} source={source}>
-          <div className="shell">{children}</div>
+        <Providers products={products} source={source} settings={settings}>
+          <ShellWrapper>{children}</ShellWrapper>
           <BottomNav />
           <Analytics />
+          <RegisterSW />
         </Providers>
       </body>
     </html>

@@ -1,13 +1,15 @@
-export function Monogram({ size = 40, tone = "dark" }: { size?: number; tone?: "dark" | "light" | "gold" }) {
+import { useId } from "react";
+
+export function Monogram({ size = 40, tone = "dark" }: { size?: number; tone?: "dark" | "light" | "gold" | "green" }) {
   const ink = tone === "light" ? "#FBF7F1" : "#2A1C16";
-  const id = `mg-${tone}`;
+  const id = `mg-${tone}-${useId().replace(/:/g, "")}`;
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden>
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#EBD7AE" />
-          <stop offset=".45" stopColor="#C9A56A" />
-          <stop offset="1" stopColor="#9C7A43" />
+          <stop offset="0" stopColor={tone === "green" ? "#3DCB86" : "#EBD7AE"} />
+          <stop offset=".45" stopColor={tone === "green" ? "#0E8A55" : "#C9A56A"} />
+          <stop offset="1" stopColor={tone === "green" ? "#0A5C38" : "#9C7A43"} />
         </linearGradient>
       </defs>
       <circle cx="50" cy="50" r="46.5" fill="none" stroke={`url(#${id})`} strokeWidth="1.6" />

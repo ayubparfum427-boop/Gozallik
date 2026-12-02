@@ -35,6 +35,13 @@ Telefonda ishlaydigan web-ilova (PWA): kosmetika do‘koni, **haqiqiy old kamera
 - **AI qo‘shimcha taklif**: mahsulot sahifasida “bunga mos keladi” (lab bo‘yog‘iga mos rangdagi lab qalami, tonalga praymer va SPF, serumga krem va SPF…), savatda “buni ham qo‘shasizmi?”
 - AI suhbat parvarish savollariga ham javob beradi va faqat katalogdan taklif qiladi
 
+**Mahsulot mos kelmasa — himoya choralari**
+- **“Menga to‘g‘ri kelmaydi” ro‘yxati** (profil va parvarish rejasida): hid, spirt, kislotalar, retinol, C vitamini, niatsinamid, lanolin, asal, yong‘oq moylari, silikonlar, homiladorlik/emizish. Bunday tarkibli mahsulotlar AI tavsiyalari, parvarish rejasi, Beauty Match, Full Look, Beauty Box va qo‘shimcha takliflardan chiqariladi; mahsulot sahifasida ogohlantirish chiqadi. Tekshiruv tarkib (ingrediyentlar) bo‘yicha — shuning uchun admin tarkibni to‘liq kiritishi muhim
+- **Bosqichma-bosqich boshlash**: parvarish rejasida 1–4 hafta bo‘yicha qaysi vositani qachon qo‘shish, patch-test (48 soat) yo‘riqnomasi
+- **Probnik**: ayrim serum, krem va SPF’larda kichik hajm; rejada “Avval probniklarni sinab ko‘rish” tugmasi
+- **Ta’sir haqida so‘rov**: xariddan 7 kun o‘tib bosh sahifada “Mahsulot sizga qanday ta’sir qildi?” (yoqdi / farq sezilmadi / noqulaylik). Noqulaylikda: ishlatishni to‘xtatish yo‘riqnomasi (shish bo‘lsa — shifokor/103), mahsulot qayta tavsiya qilinmaydi, ehtimoliy ingrediyentni ro‘yxatga qo‘shish taklifi, shu ingrediyentsiz muqobillar. “Farq sezilmadi” bo‘lsa — 2 haftadan so‘ng qayta so‘raladi. Profilda istalgan vaqtda fikr bildirish mumkin
+- **Admin**: Statistikada “Mahsulotlar bo‘yicha mijoz fikri” (noqulaylik foizi va belgilar); noqulaylik haqida darhol Telegram xabari
+
 **4-bosqich**
 - Full Look (7 uslub), Beauty Box (byudjetdan oshmaydi, almashtirish/olib tashlash), taqqoslash, “Mening garderobim” (mahsulotlar, ranglar, obrazlar, suratlar, ovozlar), do‘stlar ovozi (havola orqali), maxfiylik sozlamalari
 - Admin panel: `/admin` — mahsulot qo‘shish/tahrirlash, rasm URL, ranglar, ombor, teri turi, muammolar, parvarish qadami, buyurtma holatlari
@@ -79,12 +86,14 @@ Kamera faqat `https://` yoki `localhost` da ishlaydi. Telefonda sinash uchun Ver
 | `NEXT_PUBLIC_SUPABASE_URL` | ha | Supabase URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | ha | anon kalit |
 | `SUPABASE_SERVICE_ROLE_KEY` | ha | buyurtma, admin, ovoz berish uchun |
-| `ADMIN_EMAILS` | ha | admin email(lar)i, vergul bilan |
+| `ADMIN_EMAILS` | ha | do‘kon egasi email(lar)i, vergul bilan |
+| `OPERATOR_EMAILS` | yo‘q | faqat buyurtmalarni ko‘radigan operatorlar emaili |
 | `ANTHROPIC_API_KEY` | yo‘q | “Erkin suhbat” AI uchun |
 | `ANTHROPIC_MODEL` | yo‘q | standart: `claude-sonnet-5-5` |
 | `NEXT_PUBLIC_FACE_MODEL_URL` | yo‘q | yuz modelini o‘z serveringizdan bermoqchi bo‘lsangiz |
-| `TELEGRAM_BOT_TOKEN` | yo‘q | buyurtma xabarlari uchun bot tokeni (@BotFather) |
-| `TELEGRAM_CHAT_ID` | yo‘q | xabar boradigan chat id (bir nechta bo‘lsa vergul bilan) |
+| `TELEGRAM_BOT_TOKEN` | yo‘q | ixtiyoriy — Telegramni admin paneldan ulash qulayroq |
+| `TELEGRAM_CHAT_ID` | yo‘q | ixtiyoriy — admin paneldan tanlanadi |
+| `CRON_SECRET` | yo‘q | kunlik hisobot manzilini begonalardan himoya qiladi (istalgan uzun so‘z) |
 
 4. **Deploy**. Keyin:
    - saytda `ADMIN_EMAILS` dagi email bilan ro‘yxatdan o‘ting;
@@ -98,6 +107,20 @@ Kamera faqat `https://` yoki `localhost` da ishlaydi. Telefonda sinash uchun Ver
 Reklama havolalariga manba qo‘shsangiz, statistikada aniq ko‘rinadi: masalan `https://sizning-sayt.uz/?utm_source=instagram`.
 
 Telegram chat id ni olish: botingizga `/start` yozing, so‘ng brauzerda `https://api.telegram.org/bot<TOKEN>/getUpdates` ni oching va `"chat":{"id":...}` raqamini oling.
+
+## Boshqaruv paneli (admin)
+
+- Manzil: `https://saytingiz/admin` — o‘zining kirish ekrani bor (yashil · oq · qora), mijozlar ilovasida unga havola yo‘q
+- **Telefon va planshetga alohida ilova bo‘lib o‘rnatiladi** (“BL Boshqaruv” belgisi bilan): Android/Chrome — Sozlamalar → “O‘rnatish” tugmasi yoki brauzer menyusi → “Ilovani o‘rnatish”; iPhone/iPad — Safari → Ulashish → “Bosh ekranga qo‘shish”. Kirish saqlanib qoladi, qayta-qayta parol so‘ralmaydi
+- Telefonda — pastki menyu, planshet/kompyuterda — chap menyu va keng jadvallar
+- **Admin o‘zi hammasini tahrirlaydi** (Sozlamalar → “Do‘konni tahrirlash”): do‘kon ma’lumotlari (nomi, telefon, manzil, ish vaqti, Instagram/Telegram, qaytarish shartlari), bosh sahifa (banner matnlari, aksiya matni, bo‘limlarni yoqish/o‘chirish va tartibi), kategoriyalar (qo‘shish, nomlash, guruh, yashirish, tartib), kolleksiyalar, promo-kodlar, yetkazish usullari (narx, bepul chegarasi) va to‘lov usullari. O‘zgarishlar do‘konda ~1 daqiqada ko‘rinadi
+- **“Obuna bo‘ling” (Instagram, Telegram)**: bosh sahifada blok, buyurtma tasdig‘ida “Aksiyalarni o‘tkazib yubormang”, profilda va sayt pastida belgilar. Havolalar Sozlamalar → Do‘kon ma’lumotlari’dan olinadi (bo‘sh bo‘lsa ko‘rinmaydi); bosish soni statistikada ko‘rinadi
+- **Telegram bo‘limi**: bot tokenini kiritish, “Chatlarni topish” tugmasi (chat ID qo‘lda qidirilmaydi), bir nechta chat/guruh, xabar turlarini yoqish: yangi buyurtma · noqulaylik · omborda kam qoldi · kunlik hisobot (har kuni 20:00, `vercel.json` dagi cron orqali), sinov xabari
+- Buyurtmadan keyin ombordagi qoldiq avtomatik kamayadi (rang bo‘yicha ham)
+- Bo‘limlar: Statistika · Buyurtmalar (holat filtrlari, qidiruv, qo‘ng‘iroq tugmasi, har daqiqada yangilanadi, “yangi” soni belgisi) · Mahsulotlar (kam qolganlar, qidiruv, AI tahlil) · Fikrlar · Sozlamalar (ulanishlar holati, o‘rnatish, chiqish)
+- Rollar: `ADMIN_EMAILS` — **egasi** (hammasi); `OPERATOR_EMAILS` — **operator** (faqat buyurtmalar)
+- 5 marta noto‘g‘ri parol → 5 daqiqa kutish
+- Akkaunt: shu email bilan mijozlar ilovasidagi “Kirish” sahifasida bir marta ro‘yxatdan o‘tiladi
 
 ## 5. Yuz modeli haqida
 

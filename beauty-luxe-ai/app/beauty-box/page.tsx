@@ -1,12 +1,12 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { useCatalog, useToast } from "@/components/Providers";
+import { useCatalog, useSettings, useToast } from "@/components/Providers";
 import { TopBar } from "@/components/ui";
 import { ProductVisual } from "@/components/ProductVisual";
 import { IBag, IGift, ITrash } from "@/components/Icons";
 import { useStore } from "@/lib/store";
-import { CATEGORIES, STYLES } from "@/lib/catalog-data";
+import { STYLES } from "@/lib/catalog-data";
 import { buildBeautyBox, type BoxOptions, type Rec } from "@/lib/match";
 import { som } from "@/lib/format";
 import { unitPrice } from "@/lib/pricing";
@@ -29,6 +29,7 @@ interface BoxItem {
 
 export default function BeautyBoxPage() {
   const { products, brands } = useCatalog();
+  const CATEGORIES = useSettings().categories.filter((c) => c.active);
   const profile = useStore((s) => s.profile);
   const add = useStore((s) => s.addToCart);
   const toast = useToast();

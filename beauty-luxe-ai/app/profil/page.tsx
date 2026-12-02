@@ -7,6 +7,9 @@ import { TopBar } from "@/components/ui";
 import { IBag, IChevron, ICompare, IGift, IHeart, ILayers, IShield, ISpark, ISun, IWand } from "@/components/Icons";
 import { useStore } from "@/lib/store";
 import { getBrowserSupabase } from "@/lib/supabase/client";
+import { SensitivityPicker } from "@/components/SensitivityPicker";
+import { PurchasesList } from "@/components/Feedback";
+import { FollowUs } from "@/components/Social";
 import { shortDate, som } from "@/lib/format";
 import { COVERAGE_UZ, FACE_FINISH_UZ, LIP_FINISH_UZ, UNDERTONE_UZ, styleName } from "@/lib/match";
 
@@ -74,6 +77,17 @@ export default function ProfilePage() {
         </div>
 
         <div className="card mt-4 p-4">
+          <h2 className="font-serif text-[21px] font-semibold">Menga to‘g‘ri kelmaydi</h2>
+          <div className="mt-2"><SensitivityPicker /></div>
+        </div>
+
+        <div className="card mt-4 p-4">
+          <h2 className="font-serif text-[21px] font-semibold">Xaridlarim va fikrim</h2>
+          <p className="text-[11.5px] text-espresso-muted">Mahsulot sizga qanday ta’sir qilganini ayting — AI keyingi tavsiyalarda hisobga oladi.</p>
+          <PurchasesList />
+        </div>
+
+        <div className="card mt-4 p-4">
           <h2 className="font-serif text-[21px] font-semibold">Buyurtmalarim</h2>
           {orders.length === 0 ? (
             <p className="mt-2 text-[13px] text-espresso-muted">Hali buyurtma yo‘q.</p>
@@ -104,6 +118,7 @@ export default function ProfilePage() {
             </Link>
           ))}
         </div>
+        <div className="mt-4"><FollowUs where="profile" /></div>
         <Link href="/savat" className="btn-ghost mt-4 w-full"><IBag size={18} /> Savat</Link>
       </section>
     </main>

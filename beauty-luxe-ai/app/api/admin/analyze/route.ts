@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { adminContext } from "@/lib/admin-guard";
 import { analyzeShades, heuristicAnalyze, type Suggestion } from "@/lib/product-analysis";
-import { CATEGORIES, CONCERNS, SKIN_TYPES, STYLES } from "@/lib/catalog-data";
+import { CONCERNS, SKIN_TYPES, STYLES } from "@/lib/catalog-data";
+import { getSettings } from "@/lib/settings";
 import type { Product } from "@/lib/types";
 
 const STEPS = ["remove", "cleanse", "exfoliate", "tone", "serum", "eye", "moisturize", "spf", "mask"];
@@ -15,6 +16,7 @@ export async function POST(req: Request) {
   if ("error" in ctx) return ctx.error;
   const p = (await req.json()) as Product;
   const base = heuristicAnalyze(p);
+  const CATEGORIES = (await getSettings()).categories;
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return NextResponse.json({ source: "qoidalar", suggestion: base });
 

@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { getCatalog } from "@/lib/catalog";
 import { foundationMatches, lipstickMatches } from "@/lib/match";
-import { CATEGORIES } from "@/lib/catalog-data";
+import { getSettings } from "@/lib/settings";
 import type { BeautyProfile } from "@/lib/types";
 import { buildRoutine } from "@/lib/routine";
+import { isSafe, SENSITIVITIES } from "@/lib/sensitivity";
 
 const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
 const hits = new Map<string, { n: number; t: number }>();
@@ -30,8 +31,10 @@ export async function POST(req: Request) {
   if (!messages.length || messages[messages.length - 1].role !== "user") return NextResponse.json({ error: "Xabar yo‘q" }, { status: 400 });
   const profile: BeautyProfile = body?.profile ?? {};
 
-  const { products } = await getCatalog();
-  const inStock = products.filter((p) => p.stock > 0);
+  const [{ products }, settings] = await Promise.all([getCatalog(), getSettings()]);
+  const CATEGORIES = settings.categories;
+  // mijozga to'g'ri kelmaydigan mahsulotlar AI'ga umuman ko'rsatilmaydi
+  const inStock = products.filter((p) => p.stock > 0 && isSafe(p, profile.sensitivities, profile.avoidProducts));
   const catalog = inStock.map((p) => ({
     id: p.id,
     brand: p.brand,
@@ -48,11 +51,12 @@ export async function POST(req: Request) {
     shades: p.shades.filter((s) => (s.stock ?? 1) > 0).map((s) => ({ id: s.id, name: s.name, family: s.family, undertone: s.undertone, depth: s.depth }))
   }));
   // Deterministik qoidalar natijasi — AI uchun “ishonchli boshlang'ich nuqta”
+  const sensLabels = (profile.sensitivities ?? []).map((id) => SENSITIVITIES.find((s) => s.id === id)?.label).filter(Boolean);
   const ruleLips = lipstickMatches(products, profile, { limit: 6 }).map((r) => ({ productId: r.product.id, shadeId: r.shade?.id, why: r.reasons }));
   const ruleBase = foundationMatches(products, profile, { limit: 4 }).map((r) => ({ productId: r.product.id, shadeId: r.shade?.id, why: r.reasons, confidence: r.confidence }));
   const ruleCare = profile.skinType
     ? (() => {
-        const r = buildRoutine(products, { skinType: profile.skinType, concerns: profile.concerns ?? [], wearsMakeup: true, includeEye: true, includeWeekly: true });
+        const r = buildRoutine(products, { skinType: profile.skinType, concerns: profile.concerns ?? [], wearsMakeup: true, includeEye: true, includeWeekly: true, sensitivities: profile.sensitivities, avoidProducts: profile.avoidProducts });
         return { ertalab: r.am.map((i) => ({ step: i.step, productId: i.product.id })), kechqurun: r.pm.map((i) => ({ step: i.step, productId: i.product.id })), haftalik: r.weekly.map((i) => ({ step: i.step, productId: i.product.id })), eslatmalar: r.notes };
       })()
     : null;
@@ -67,6 +71,8 @@ QAT'IY QOIDALAR:
 5. Teri tonini bilish uchun foydalanuvchiga ilovadagi "Yuz ranglari tahlili" (kamera) bo'limini taklif qilishing mumkin.
 6. Har bir tavsiya uchun: nega tanlanganini, tavsiya etilgan rangni, finish va qoplamani, foydalanuvchi aytgan afzalliklarga qanday mos kelishini qisqa izohla.
 7. Teri parvarishi so'ralsa: teri turini (quruq, normal, aralash, yog'li, sezgir) va muammolarni so'ra (rasmdan teri turini aniqlab bo'lmaydi). Keyin katalogdagi "routine_step" bo'yicha tartib tuz: ertalab — yuvish, tonik, serum, namlantirish, SPF; kechqurun — makiyajni yechish, yuvish, serum, krem. Ilovadagi "AI parvarish rejasi" bo'limini ham taklif qil. Sezgir teriga kislota va retinoidni tavsiya qilma; retinoid yoki kislota tavsiya qilsang, ertalab SPF shartligini ayt.
+9. Mijozning "menga to'g'ri kelmaydi" ro'yxati: ${sensLabels.length ? sensLabels.join(", ") : "kiritilmagan"}. Bunday mahsulotlar katalogdan allaqachon olib tashlangan. Ro'yxat bo'sh bo'lsa va parvarish so'ralsa, allergiya yoki sezgirlik bor-yo'qligini so'ra va ilovadagi "Menga to'g'ri kelmaydi" bo'limini eslat.
+10. Yangi parvarish vositalarini birdaniga emas, har 1 haftada bittadan boshlashni va avval 48 soat quloq orqasida yoki iyak ostida sinab ko'rishni maslahat ber. Probnik (kichik hajm) bo'lsa — avval probnikni taklif qil. Mahsulotdan qizarish, qichishish yoki toshma bo'lsa — ishlatishni to'xtatish va kuchli bo'lsa shifokorga murojaat qilishni ayt.
 8. Do'kondagi yaxshi maslahatchi kabi mos qo'shimchani taklif qil (masalan, lab bo'yog'iga mos lab qalami, tonalga praymer yoki SPF), lekin majburlama va faqat haqiqatan foydali bo'lsa.
 
 JAVOB FORMATI — faqat JSON, boshqa hech narsa yozma:

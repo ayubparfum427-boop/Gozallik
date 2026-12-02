@@ -5,12 +5,14 @@ import { useStore } from "@/lib/store";
 import { som, shortDate } from "@/lib/format";
 import { ICheck } from "@/components/Icons";
 import { TopBar } from "@/components/ui";
-import { DELIVERY_METHODS, PAYMENT_METHODS } from "@/lib/catalog-data";
+import { useSettings } from "@/components/Providers";
+import { FollowUs } from "@/components/Social";
 
 export default function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const order = useStore((s) => s.orders.find((o) => o.id === id));
   const hydrated = useStore((s) => s.hydrated);
+  const { delivery: DELIVERY_METHODS, payments: PAYMENT_METHODS, store } = useSettings();
   if (!hydrated) return null;
   if (!order)
     return (
@@ -30,6 +32,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
         <h1 className="h-display mt-2 text-[34px]">Buyurtmangiz qabul qilindi</h1>
         <p className="mt-2 text-[13.5px] text-espresso-muted">Raqam: <b className="text-espresso">{order.number}</b> · {shortDate(order.createdAt)}</p>
         <p className="mt-1 text-[13px] text-espresso-muted">Operatorimiz tez orada {order.customer.phone} raqamiga qo‘ng‘iroq qiladi.</p>
+        {store.phone && <p className="mt-1 text-[12.5px] text-espresso-muted">Savollar bo‘lsa: <a href={`tel:${store.phone.replace(/\s/g, "")}`} className="font-semibold text-espresso">{store.phone}</a></p>}
         {order.demo && <p className="mx-auto mt-3 max-w-[320px] rounded-2xl bg-cream p-3 text-[11.5px] text-espresso-soft">Demo rejim: ma’lumotlar bazasi hali ulanmagan, shuning uchun buyurtma faqat shu qurilmada saqlandi.</p>}
       </div>
       <section className="card mx-5 mt-7 space-y-2 p-4 text-[13.5px]">
@@ -44,6 +47,9 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
         <p className="text-[12.5px] text-espresso-muted">{DELIVERY_METHODS.find((d) => d.id === order.delivery)?.name} · {PAYMENT_METHODS.find((p) => p.id === order.payment)?.name}</p>
         {order.customer.address && <p className="text-[12.5px] text-espresso-muted">{order.customer.city}, {order.customer.address}</p>}
       </section>
+      <div className="mt-6 px-5">
+        <FollowUs where="order" title="Aksiyalarni o‘tkazib yubormang" text="Chegirmalar va maslahatlar — kanallarimizda" />
+      </div>
       <div className="mt-6 flex gap-3 px-5">
         <Link href="/" className="btn-ghost flex-1">Bosh sahifa</Link>
         <Link href="/profil" className="btn-dark flex-1">Buyurtmalarim</Link>
