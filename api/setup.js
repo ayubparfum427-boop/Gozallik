@@ -9,8 +9,9 @@ export default async function handler(req, res) {
   const out = {};
   out.webhook = await tg('setWebhook', { url: `${app}/api/bot`, secret_token: SECRET, allowed_updates: ['message', 'callback_query'], drop_pending_updates: true });
   out.menu = await tg('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Lisan', web_app: { url: app } } });
-  out.commands = await tg('setMyCommands', { commands: [{ command: 'start', description: 'Ilovani ochish' }, { command: 'help', description: 'Yordam' }] });
-  out.description = await tg('setMyDescription', { description: "Lisan — arab tilini o'rganish: so'zlashuv, grammatika, alifbo, talaffuz va yozish mashqlari, AI ustoz." });
+  out.commands = await tg('setMyCommands', { commands: [{ command: 'start', description: "📖 Ilovani ochish" }, { command: 'premium', description: '💎 Premium tariflar' }, { command: 'help', description: '❓ Yordam' }] });
+  out.description = await tg('setMyDescription', { description: "🌙 Lisan — arab tilini oson va zavq bilan o'rganing.\n\n📚 So'zlashuv, grammatika (nahv, sarf), lug'at va alifbo\n💬 Dialoglar va hikoyalar\n🎙 Talaffuz tekshiruvi\n✍️ Ichki arabcha klaviatura bilan yozish\n🤖 AI ustoz 24/7\n🔁 Aqlli takrorlash\n\nBoshlash uchun «Start» tugmasini bosing 👇" });
+  out.short = await tg('setMyShortDescription', { short_description: "🌙 Arab tilini o'rganish: darslar, talaffuz, yozish va AI ustoz. Har kuni 10 daqiqa." });
   const me = await tg('getMe', {});
   if (me.ok) { await setConfig('bot_username', me.result.username); out.bot = '@' + me.result.username; }
   out.app = app;
