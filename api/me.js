@@ -1,4 +1,4 @@
-import { authed, db, getConfig, getUser, roleOf, premiumActive, today, count, logEvent } from './_lib.js';
+import { authed, db, getConfig, getUser, roleOf, premiumActive, today, count, logEvent, aiMode } from './_lib.js';
 
 export default async function handler(req, res) {
   const v = await authed(req, res); if (!v) return;
@@ -43,7 +43,7 @@ export default async function handler(req, res) {
       pending: pending > 0,
       aiUsed: user.ai_day === today() ? user.ai_count : 0,
       voice: { tts: !!process.env.ELEVENLABS_API_KEY, stt: !!process.env.ELEVENLABS_API_KEY },
-      ai: !!process.env.ANTHROPIC_API_KEY
+      ai: aiMode() !== 'off'
     });
   } catch (e) {
     res.status(500).json({ error: String(e.message || e) });

@@ -56,6 +56,10 @@
     {
       "source": "/api/setup",
       "destination": "/api/x?fn=setup"
+    },
+    {
+      "source": "/api/aicheck",
+      "destination": "/api/x?fn=aicheck"
     }
   ]
 }

@@ -187,3 +187,25 @@ export async function decidePayment(id, status, by = null) {
   }
   return { pay: { ...pay, status } };
 }
+
+/* ---- Claude chaqiruvi: ANTHROPIC_API_KEY bo'lsa to'g'ridan-to'g'ri, bo'lmasa Vercel AI Gateway (kalitsiz, OIDC) ---- */
+export const aiMode = () => process.env.ANTHROPIC_API_KEY ? 'anthropic' : (process.env.AI_DISABLED ? 'off' : 'gateway');
+export async function callClaude(req, body) {
+  const key = process.env.ANTHROPIC_API_KEY;
+  let url, headers, model;
+  if (key) {
+    url = 'https://api.anthropic.com/v1/messages';
+    headers = { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' };
+    model = process.env.AI_MODEL || 'claude-sonnet-5-5';
+  } else {
+    const tok = process.env.AI_GATEWAY_API_KEY || (req && req.headers && req.headers['x-vercel-oidc-token']) || process.env.VERCEL_OIDC_TOKEN;
+    if (!tok) return { ok: false, status: 503, error: 'AI ulanmagan (kalit yoki Vercel OIDC token yo\'q)' };
+    url = 'https://ai-gateway.vercel.sh/v1/messages';
+    headers = { Authorization: `Bearer ${tok}`, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' };
+    model = process.env.AI_GATEWAY_MODEL || 'anthropic/claude-haiku-5.5';
+  }
+  const r = await fetch(url, { method: 'POST', headers, body: JSON.stringify({ ...body, model }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) return { ok: false, status: r.status, error: (j.error && (j.error.message || j.error.type)) || j.message || ('AI xatosi ' + r.status), raw: j };
+  return { ok: true, data: j, model };
+}

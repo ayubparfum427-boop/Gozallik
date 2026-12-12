@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import {
   authed, db, count, rpc, getConfig, setConfig, getUser, storageSign, decidePayment, tg, tgDoc, appUrl,
-  roleOf, can, signToken, checkToken, pinHash, premiumActive, fmt, isOwner
+  roleOf, can, signToken, checkToken, pinHash, premiumActive, fmt, isOwner, callClaude, aiMode
 } from './_lib.js';
 
 const enc = encodeURIComponent;
@@ -182,7 +182,7 @@ export default async function handler(req, res) {
         return res.json({ ok: true });
       }
       case 'aiLesson': {
-        if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: "AI kaliti (ANTHROPIC_API_KEY) sozlanmagan" });
+        if (aiMode() === 'off') return res.status(503).json({ error: "AI o'chirilgan" });
         const topic = String(b.topic || '').trim().slice(0, 200); if (!topic) return res.status(400).json({ error: 'Mavzu kerak' });
         const track = ['talk', 'gram', 'vocab'].includes(b.track) ? b.track : 'talk';
         const kind = { talk: "so'zlashuv (kundalik iboralar)", gram: 'grammatika (nahv/sarf qoidasi)', vocab: "lug'at (mavzuli so'zlar)" }[track];
@@ -190,13 +190,9 @@ export default async function handler(req, res) {
 Faqat bitta JSON obyekt qaytar, boshqa hech narsa yozma:
 {"title":"qisqa nom (o'zbekcha)","icon":"bitta arab harfi","intro":"1-2 gap tushuntirish (o'zbekcha)","rules":["${track === 'gram' ? '3-4 ta aniq qoida' : 'bo\'sh massiv yoki 1-2 maslahat'}"],"items":[["arabcha (to'liq harakatlar bilan)","lotin transliteratsiya","o'zbekcha tarjima"]],"qs":[["savol (o'zbekcha)",["to'g'ri javob","xato","xato"],0]]}
 items: ${track === 'vocab' ? '10' : '6-8'} ta, qs: ${track === 'gram' ? '3' : '2'} ta (to'g'ri javob doim 0-indeksda). Arabcha matnlar fusha, harakatlari to'g'ri bo'lsin.`;
-        const r = await fetch('https://api.anthropic.com/v1/messages', {
-          method: 'POST',
-          headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-          body: JSON.stringify({ model: process.env.AI_MODEL || 'claude-sonnet-5-5', max_tokens: 2500, messages: [{ role: 'user', content: prompt }] })
-        });
-        const j = await r.json();
-        if (!r.ok) return res.status(502).json({ error: (j.error && j.error.message) || 'AI xatosi' });
+        const rr = await callClaude(req, { max_tokens: 2500, messages: [{ role: 'user', content: prompt }] });
+        if (!rr.ok) return res.status(502).json({ error: rr.error });
+        const j = rr.data;
         const txt = (j.content || []).filter(x => x.type === 'text').map(x => x.text).join('');
         const m = txt.match(/\{[\s\S]*\}/);
         try {
