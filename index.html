@@ -1060,30 +1060,77 @@ TALAFFUZ HAQIDA:
 function freeLeft(){return S.premium?Infinity:Math.max(0,C.settings.freeAi-(S.ai.d===today()?S.ai.n:0))}
 function unlocked(){return C.lessons.filter(l=>!locked(l))}
 
+const GUIDE={
+ boshlash:"Yangi boshlovchi: 1) Bosh sahifadagi «Darajangizni aniqlang» testini topshiring (12 savol) — ilova qaysi darsdan boshlashni aytadi. 2) Arab yozuvini bilmasangiz — Darslar → Alifbo. 3) So'ng So'zlashuv → «Salomlashish». Har kuni 10 daqiqa yetarli.",
+ darslar:"Darslar bo'limida 6 yo'nalish: Alifbo, So'zlashuv, Grammatika, Lug'at, Dialoglar, Hikoyalar. Har bir darsda: tushuntirish, qoidalar (grammatikada), so'z/misollar (🔊 tinglash, 🎙 aytish), so'ng «Testni boshlash», «🎙 Talaffuz mashqi», «✍ Yozish mashqi». Premium darslar 🔒 belgisi bilan.",
+ test:"Test 6–8 savoldan iborat: arabchadan ma'no, ma'nodan arabcha va qoida savollari. Har to'g'ri javob +10 XP. 80% dan yuqori — konfetti 🎉. Natija dars ro'yxatida ✓ foiz bilan ko'rinadi; o'tilgan so'zlar avtomatik «Takrorlash»ga qo'shiladi.",
+ talaffuz:"Talaffuz mashqi: so'zni 🔊 tinglang, 🎙 tugmasini bosib ayting, yana bosib tugating. Ilova eshitganini yozadi va foizda baholaydi: 80%+ a'lo (+5 XP), 55–80% yaqin, 55% dan past — qayta. «AI ustozdan izoh» qaysi tovush xato ekanini tushuntiradi. Mikrofon ishlamasa: telefon klaviaturasidagi 🎙 (arab tili) bilan qatorga ayting yoki yozing.",
+ yozish:"Yozish mashqi: «Eshitib yozish» (so'z o'qiladi, arabcha yozasiz) yoki «Tarjima qilib yozish». ⌨ tugmasi ichki arabcha klaviaturani ochadi. «💡 Yordam» keyingi to'g'ri harfni qo'yadi (har biri −5%). «Harakatlar bilan tekshirish» — qiyinroq daraja. Natijada to'g'ri harflar yashil, xatolari qizil. 90%+ — +5 XP.",
+ klaviatura:"Ilova ichida o'z klaviaturasi bor (telefonga arab tilini o'rnatish shart emas): ⌨ ع tugmasi bilan ochiladi. Qatorlar: standart arab joylashuvi, pastki qatorda أ إ آ va harakatlar (fatha, damma, kasra, sukun, shadda, tanvin). «Oʻz/عربي» — o'zbekcha lotin klaviaturaga almashtirish (o‘, g‘, sh, ch bor), ⌫ o'chirish, ✓ yuborish, ⌄ yopish.",
+ takrorlash:"Takrorlash (oraliqli takrorlash): testdan o'tgan, dialog va hikoyadagi so'zlar avtomatik qo'shiladi. Ilova ularni 1, 2, 4, 7, 15, 30, 60 kundan keyin qayta so'raydi. Bosh sahifada «Takrorlash: N ta so'z» kartasi chiqadi. Javobni ko'rib, «Bilmadim» (qaytadan), «Qiyin» (ertaga) yoki «Bildim» (keyingi bosqich, +2 XP) ni bosing.",
+ alifbo:"Alifbo: 28 harf — har birining nomi, tovushi, o'zbeklar adashtiradigan joylari, so'z boshida/o'rtasida/oxiridagi shakllari, misol so'z va audio. «Barmoq bilan yozing» — kulrang harf ustidan yurasiz, ilova foizda baholaydi (70%+ → +3 XP). Pastda harakatlar jadvali (qisqa va cho'ziq unlilar).",
+ dialoglar:"Dialoglar: «▶ Hammasini tinglash» yoki «🎭 Rol o'ynash» — ilova bir tomonni gapiradi, siz ikkinchi tomon o'rnida ayting yoki yozing, talaffuz baholanadi (55%+ — keyingi gap). 💡 o'qilishini ko'rsatadi. Oxirida «AI bilan shu vaziyatda erkin suhbat».",
+ hikoyalar:"Hikoyalar: matndagi har bir so'zni bosing — tarjimasi chiqadi (lug'atda bo'lmasa, AI'dan so'rash mumkin). «▶ Butun hikoyani tinglash», «Tarjimani ko'rsatish». Oxirida tushunish savollari (+5 XP har to'g'ri javob).",
+ ai_ustoz:"AI ustoz rejimlari: «Savol berish» (har qanday savol), «Gapni tekshirish» (arabcha gap yozasiz — xatolar qoida bilan tushuntiriladi), «Talaffuz» (so'zni aytasiz — xato tovushlar tushuntiriladi), «Suhbat mashqi» (arabcha suhbat + izoh). Bepul tarifda kuniga cheklangan savol, Premium'da cheksiz. Chatda 🎙 (ovoz) va ⌨ (klaviatura) bor.",
+ premium:"Premium: barcha darslar, dialoglar, hikoyalar va cheksiz AI ustoz. Sotib olish: Profil → Tariflar (yoki yopiq darsni bosing) → Oylik/Yillik → to'lov usuli: 💳 karta (raqamga o'tkazish) yoki 📷 QR kod (to'lov ilovasi skaneri bilan skanerlash yoki «To'lov sahifasini ochish»). Promokod bo'lsa — «Qo'llash». Ekranda to'lov kodi (LS....) chiqadi — imkon bo'lsa izohga yozing. Chek rasmini va karta oxirgi 4 raqamini yuborasiz. Admin bank orqali tekshirib tasdiqlagach Premium darhol ochiladi va bot xabar beradi. Takroriy yoki soxta chek avtomatik/admin tomonidan rad etiladi.",
+ eslatma:"Bot har kuni (soat 18:00 atrofida) bugun kirmaganlarga eslatma yuboradi. O'chirish: Profil → «Kunlik eslatma». Premium yoki sinov muddati tugashidan 1 kun oldin ham eslatma keladi.",
+ referal:"Do'stni taklif qilish: Profil → «Do'stlarni taklif qiling» (admin yoqgan bo'lsa) — havolani nusxalang yoki Telegramda ulashing. Do'stingiz Premium sotib olsa, sizga +7 kun Premium sovg'a.",
+ xp:"XP: test to'g'ri javobi +10, talaffuz 80%+ +5, yozish 90%+ +5, takrorlashda «Bildim» +2, harfni to'g'ri yozish +3, dialogda to'g'ri gap +3, hikoya savoli +5. Har 100 XP = yangi daraja. Har kuni kirsangiz «ketma-ket kunlar» oshadi."
+};
+const lockedD=x=>x.premium&&!S.premium;
 const TOOLS=[
- {name:'ilova_malumoti',description:"Lisan ilovasi haqida: yo'nalishlar, tariflar va narxlar, bepul imkoniyatlar, to'lov tartibi, yoqilgan funksiyalar.",inputSchema:{type:'object',properties:{}},
-  execute:()=>({nom:'Lisan',turi:'Telegram mini ilova, arab tili',yonalishlar:Object.entries(TR).map(([k,v])=>({kod:k,nomi:v,darslar:C.lessons.filter(l=>l.track===k).length})),
-   tariflar:[{nomi:'Bepul',narx:"0 so'm",imkoniyat:`har yo'nalishda bepul darslar, AI ustoz kuniga ${C.settings.freeAi} ta savol`},{nomi:'Premium oylik',narx:sum(C.prices.month)},{nomi:'Premium yillik',narx:sum(C.prices.year)}],
-   premium:"Barcha darslar, dialoglar va hikoyalar ochiladi, AI ustoz cheksiz",
-   qoshimcha_bolimlar:{alifbo:"28 harf: talaffuzi, 4 shakli, misol so'z, barmoq bilan yozish mashqi; harakatlar",dialoglar:DIALOGS.map(d=>d.title+(d.premium?' (Premium)':'')),hikoyalar:STORIES.map(s=>s.title+(s.premium?' (Premium)':'')),takrorlash:"O'tilgan so'zlar oraliqli takrorlanadi (1, 2, 4, 7, 15, 30, 60 kun)",daraja_testi:'12 savol, natijaga qarab boshlash darsi tavsiya qilinadi',mashqlar:'Har darsda: test, talaffuz mashqi, yozish mashqi'},
-   tolov:"Profil → Tariflar → Sotib olish: kartaga o'tkazib, chek rasmini yuklash; admin tasdiqlagach Premium ochiladi."+(C.settings.click?' Click/Payme ham bor.':''),
-   funksiyalar:{audio:C.settings.audio,talaffuz_tekshiruvi:C.settings.pron,ai_ustoz:C.settings.ai,referal:C.settings.referral},
-   oquvchi_tarifi:S.premium?'Premium':'Bepul'})},
- {name:'darslar_royxati',description:"Darslar ro'yxati (ixtiyoriy yo'nalish bo'yicha: talk, gram, vocab): id, nomi, ochiq/yopiq, o'quvchi natijasi.",inputSchema:{type:'object',properties:{yonalish:{type:'string',enum:['talk','gram','vocab']}}},
-  execute:({yonalish}={})=>C.lessons.filter(l=>!yonalish||l.track===yonalish).map(l=>({id:l.id,nomi:l.title,yonalish:TR[l.track],premium:l.premium,ochiq:!locked(l),sozlar:l.items.length,test:S.done[l.id]??null,talaffuz:S.pron[l.id]??null}))},
- {name:'dars',description:"Bitta darsning to'liq mazmuni: tushuntirish, qoidalar, so'z va misollar (arabcha, o'qilishi, tarjima).",inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id']},
-  execute:({id})=>{const l=C.lessons.find(x=>x.id===id);if(!l)throw new Error('Bunday dars yo\'q');
+ {name:'ilova_malumoti',description:"Lisan ilovasi haqida umumiy ma'lumot: bo'limlar va ulardagi darslar soni, tariflar va narxlar, to'lov usullari (karta/QR), promokod, bepul sinov, yoqilgan funksiyalar, o'quvchining tarifi.",inputSchema:{type:'object',properties:{}},
+  execute:()=>({nom:'Lisan',turi:'Telegram mini ilova (faqat bot ichida), arab tilini o\'rganish',
+   bolimlar:{alifbo:LETTERS.length+' harf + harakatlar jadvali',...Object.fromEntries(Object.entries(TR).map(([k,v])=>[v,C.lessons.filter(l=>l.track===k).length+' dars ('+C.lessons.filter(l=>l.track===k&&!l.premium).length+' bepul)'])),dialoglar:DIALOGS.length+' ta',hikoyalar:STORIES.length+' ta',daraja_testi:PLACE.length+' savol',takrorlash:'oraliqli takrorlash',ai_ustoz:'4 rejim'},
+   tariflar:[{nomi:'Bepul',narx:"0 so'm",imkoniyat:`har yo'nalishda bepul darslar, AI ustoz kuniga ${C.settings.freeAi??5} ta savol`},{nomi:'Premium oylik',narx:sum(C.prices.month),muddat:'30 kun'},{nomi:'Premium yillik',narx:sum(C.prices.year),muddat:'365 kun',tejash:C.prices.month?Math.round((1-C.prices.year/(C.prices.month*12))*100)+'%':null}],
+   premium_beradi:"Barcha darslar, dialoglar, hikoyalar ochiladi; AI ustoz cheksiz",
+   tolov_usullari:[...(C.settings.cardOn!==false?['karta (raqamga o\'tkazma)']:[]),...(C.settings.qrOn&&C.settings.qrLink?['QR kod (to\'lov ilovasi skaneri)']:[])],
+   promokod:"To'lov oynasida promokod kiritsa chegirma qo'llanadi (admin bergan kodlar)",
+   bepul_sinov:C.settings.trialOn?`yangi foydalanuvchiga ${C.settings.trialDays||3} kun Premium sinov`:"hozircha yo'q",
+   referal:C.settings.referral?"bor: do'st Premium olsa +7 kun":"o'chiq",
+   funksiyalar:{audio:C.settings.audio!==false,talaffuz_tekshiruvi:C.settings.pron!==false,ai_ustoz:C.settings.ai!==false,kunlik_eslatma:C.settings.remind!==false},
+   oquvchi:{tarif:S.premium?'Premium':'Bepul',premium_gacha:S.premium&&S.premiumUntil?new Date(S.premiumUntil).toLocaleDateString('ru-RU'):null,tolov_tekshirilmoqda:!!S.pending}})},
+ {name:'qollanma',description:"Ilovadan foydalanish bo'yicha aniq qo'llanma (qaysi tugma, qayerda, qanday ishlaydi). Mavzular: boshlash, darslar, test, talaffuz, yozish, klaviatura, takrorlash, alifbo, dialoglar, hikoyalar, ai_ustoz, premium, eslatma, referal, xp.",inputSchema:{type:'object',properties:{mavzu:{type:'string',enum:Object.keys(GUIDE)}},required:['mavzu']},
+  execute:({mavzu})=>({mavzu,qollanma:GUIDE[mavzu]||Object.entries(GUIDE).map(([k,v])=>k+': '+v).join('\n')})},
+ {name:'darslar_royxati',description:"Darslar ro'yxati (ixtiyoriy yo'nalish: talk — so'zlashuv, gram — grammatika, vocab — lug'at): id, nomi, ochiq/yopiq, o'quvchining test/talaffuz/yozish natijasi.",inputSchema:{type:'object',properties:{yonalish:{type:'string',enum:['talk','gram','vocab']}}},
+  execute:({yonalish}={})=>C.lessons.filter(l=>!yonalish||l.track===yonalish).map(l=>({id:l.id,nomi:l.title,yonalish:TR[l.track],premium:l.premium,ochiq:!locked(l),sozlar:l.items.length,qoidalar:(l.rules||[]).length,test:S.done[l.id]??null,talaffuz:S.pron[l.id]??null,yozish:(S.write||{})[l.id]??null}))},
+ {name:'dars',description:"Bitta darsning to'liq mazmuni: tushuntirish, qoidalar, so'z va misollar (arabcha, o'qilishi, tarjima) va test savollari.",inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id']},
+  execute:({id})=>{const l=C.lessons.find(x=>x.id===id);if(!l)throw new Error("Bunday dars yo'q");
    if(locked(l))return {id,nomi:l.title,premium:true,ochiq:false,izoh:"Bu dars Premium tarifda. Mazmunini to'liq berma.",tushuntirish:l.intro};
-   return {id,nomi:l.title,yonalish:TR[l.track],tushuntirish:l.intro,qoidalar:l.rules||[],sozlar:l.items.map(w=>({arabcha:w[0],oqilishi:w[1],tarjima:w[2]}))}}},
- {name:'sozni_qidir',description:"Barcha darslardan so'z yoki iborani qidirish: arabcha, lotincha o'qilishi yoki o'zbekcha tarjima bo'yicha.",inputSchema:{type:'object',properties:{soz:{type:'string'}},required:['soz']},
-  execute:({soz})=>{const qa=normAr(soz),ql=normLa(soz),qu=soz.toLowerCase();const out=[];
-   C.lessons.forEach(l=>l.items.forEach(w=>{if((qa&&normAr(w[0]).includes(qa))||(ql&&normLa(w[1]).includes(ql))||w[2].toLowerCase().includes(qu))out.push({arabcha:w[0],oqilishi:w[1],tarjima:w[2],dars:l.title,dars_id:l.id,ochiq:!locked(l)})}));
-   return out.slice(0,15)}},
- {name:'mening_natijam',description:"O'quvchining natijalari: XP, daraja, ketma-ket kunlar, o'tilgan testlar, talaffuz baholari, tarif.",inputSchema:{type:'object',properties:{}},
-  execute:()=>({xp:S.xp,daraja:levelOf(S.xp),ketma_ket_kun:S.streak,tarif:S.premium?'Premium':'Bepul',
-   testlar:Object.entries(S.done).map(([id,p])=>({dars:(C.lessons.find(l=>l.id===id)||{}).title,foiz:p})),
-   talaffuz:Object.entries(S.pron).map(([id,p])=>({dars:(C.lessons.find(l=>l.id===id)||{}).title,foiz:p})),
-   bugun_qolgan_ai_savol:S.premium?'cheksiz':freeLeft()})},
+   return {id,nomi:l.title,yonalish:TR[l.track],tushuntirish:l.intro,qoidalar:l.rules||[],sozlar:l.items.map(w=>({arabcha:w[0],oqilishi:w[1],tarjima:w[2]})),test_savollari:(l.qs||[]).map(q=>({savol:q[0],togri:q[1][q[2]]}))}}},
+ {name:'alifbo',description:"Arab alifbosi: barcha 28 harf yoki bitta harf haqida — nomi, tovushi, talaffuz maslahati (o'zbeklar adashtiradigan joylar), so'z boshida/o'rtasida/oxiridagi shakllari, misol so'z; shuningdek harakatlar jadvali.",inputSchema:{type:'object',properties:{harf:{type:'string',description:"Arab harfi yoki uning nomi (masalan ع yoki ayn). Bo'sh qoldirilsa — hammasi."}}},
+  execute:({harf}={})=>{const one=L=>({harf:L[0],nomi:L[1],tovush:L[2],maslahat:L[3],shakllar:forms(L[0]).map(([n,f])=>n+': '+f),misol:{arabcha:L[4],oqilishi:L[5],tarjima:L[6]},boglanmaydi:NOJOIN.includes(L[0]),yozish_natijasi:(S.trace||{})[LETTERS.indexOf(L)]??null});
+   if(harf){const h=String(harf).trim(),hl=normLa(h);const L=LETTERS.find(x=>x[0]===h||normLa(x[1])===hl||normLa(x[1]).replace(/^(al)/,'')===hl);if(!L)throw new Error('Harf topilmadi');return one(L)}
+   return {harflar:LETTERS.map(L=>({harf:L[0],nomi:L[1],tovush:L[2]})),chapdan_boglanmaydigan:NOJOIN.split(''),harakatlar:HARAKAT.map(h=>({belgi:h[0],oqilishi:h[1],izoh:h[2]})),oquvchi_yozgan_harflar:Object.keys(S.trace||{}).length}}},
+ {name:'dialoglar',description:"Ilovadagi dialoglar: id berilmasa ro'yxat, id berilsa to'liq matn (so'zlovchi, arabcha, o'qilishi, tarjima).",inputSchema:{type:'object',properties:{id:{type:'string'}}},
+  execute:({id}={})=>{if(!id)return DIALOGS.map(d=>({id:d.id,nomi:d.title,soz_lovchilar:d.who,gaplar:d.lines.length,premium:d.premium,ochiq:!lockedD(d),natija:(S.dial||{})[d.id]??null}));
+   const d=DIALOGS.find(x=>x.id===id);if(!d)throw new Error('Dialog topilmadi');if(lockedD(d))return {id,nomi:d.title,premium:true,ochiq:false,izoh:"Premium dialog — mazmunini to'liq berma."};
+   return {id,nomi:d.title,gaplar:d.lines.map(l=>({kim:d.who[l[0]],arabcha:l[1],oqilishi:l[2],tarjima:l[3]}))}}},
+ {name:'hikoyalar',description:"Ilovadagi hikoyalar: id berilmasa ro'yxat, id berilsa to'liq matn, lug'at va savollar.",inputSchema:{type:'object',properties:{id:{type:'string'}}},
+  execute:({id}={})=>{if(!id)return STORIES.map(s=>({id:s.id,nomi:s.title,daraja:s.level,gaplar:s.lines.length,premium:s.premium,ochiq:!lockedD(s),natija:(S.story||{})[s.id]??null}));
+   const s=STORIES.find(x=>x.id===id);if(!s)throw new Error('Hikoya topilmadi');if(lockedD(s))return {id,nomi:s.title,premium:true,ochiq:false,izoh:"Premium hikoya — mazmunini to'liq berma."};
+   return {id,nomi:s.title,daraja:s.level,gaplar:s.lines.map(l=>({arabcha:l[0],oqilishi:l[1],tarjima:l[2]})),lugat:s.gl,savollar:s.qs.map(q=>({savol:q[0],javob:q[1][q[2]]}))}}},
+ {name:'sozni_qidir',description:"Ilovaning hamma joyidan (darslar, dialoglar, hikoyalar, alifbo misollari) so'z yoki iborani qidirish: arabcha, lotincha o'qilishi yoki o'zbekcha tarjima bo'yicha.",inputSchema:{type:'object',properties:{soz:{type:'string'}},required:['soz']},
+  execute:({soz})=>{const qa=normAr(soz),ql=normLa(soz),qu=String(soz).toLowerCase();const hit=(a,t,u)=>(qa&&normAr(a).includes(qa))||(ql&&t&&normLa(t).includes(ql))||(u&&u.toLowerCase().includes(qu));const out=[];
+   C.lessons.forEach(l=>l.items.forEach(w=>{if(hit(w[0],w[1],w[2]))out.push({arabcha:w[0],oqilishi:w[1],tarjima:w[2],qayerda:'Dars: '+l.title,ochiq:!locked(l)})}));
+   DIALOGS.forEach(d=>d.lines.forEach(l=>{if(hit(l[1],l[2],l[3]))out.push({arabcha:l[1],oqilishi:l[2],tarjima:l[3],qayerda:'Dialog: '+d.title,ochiq:!lockedD(d)})}));
+   STORIES.forEach(s=>s.lines.forEach(l=>{if(hit(l[0],l[1],l[2]))out.push({arabcha:l[0],oqilishi:l[1],tarjima:l[2],qayerda:'Hikoya: '+s.title,ochiq:!lockedD(s)})}));
+   LETTERS.forEach(L=>{if(hit(L[4],L[5],L[6]))out.push({arabcha:L[4],oqilishi:L[5],tarjima:L[6],qayerda:'Alifbo: '+L[1]+' harfi',ochiq:true})});
+   return out.slice(0,20)}},
+ {name:'mening_natijam',description:"O'quvchining to'liq natijalari va zaif joylari: XP, daraja, ketma-ket kunlar, daraja testi, test/talaffuz/yozish natijalari, zaif darslar, takrorlash holati, alifbo, dialog va hikoyalar, keyingi tavsiya etilgan dars.",inputSchema:{type:'object',properties:{}},
+  execute:()=>{const T=id=>(C.lessons.find(l=>l.id===id)||{}).title||id;const next=C.lessons.find(l=>S.done[l.id]==null&&!locked(l));const srs=Object.entries(S.srs||{});
+   return {xp:S.xp,daraja:levelOf(S.xp),keyingi_darajagacha_xp:100-S.xp%100,ketma_ket_kun:S.streak,tarif:S.premium?'Premium':'Bepul',
+    daraja_testi:S.level!=null?`${S.level}/${PLACE.length} (${S.level<=5?"boshlang'ich":S.level<=9?"o'rta":'yuqori'})`:"topshirilmagan",
+    testlar:Object.entries(S.done).map(([id,p])=>({dars:T(id),foiz:p})),
+    zaif_darslar:Object.entries(S.done).filter(([,p])=>p<70).map(([id,p])=>({dars:T(id),foiz:p})),
+    talaffuz:Object.entries(S.pron||{}).map(([id,p])=>({dars:T(id),foiz:p})),
+    yozish:Object.entries(S.write||{}).map(([id,p])=>({dars:T(id),foiz:p})),
+    takrorlash:{jami_soz:srs.length,bugun_takrorlash_kerak:srsDue().length,qiyin_sozlar:srs.filter(([,v])=>v.box===0).slice(0,10).map(([a,v])=>({arabcha:a,tarjima:v.uz}))},
+    alifbo_yozilgan_harflar:Object.keys(S.trace||{}).length+'/'+LETTERS.length,
+    dialoglar:Object.entries(S.dial||{}).map(([id,p])=>({dialog:(DIALOGS.find(d=>d.id===id)||{}).title||id,foiz:p})),
+    hikoyalar:Object.entries(S.story||{}).map(([id,p])=>({hikoya:(STORIES.find(s=>s.id===id)||{}).title||id,foiz:p})),
+    tavsiya_keyingi_dars:next?{id:next.id,nomi:next.title,yonalish:TR[next.track]}:null,
+    bugun_qolgan_ai_savol:S.premium?'cheksiz':freeLeft()}}},
  {name:'talaffuz_bahosi',description:"O'quvchi aytgan (yoki eshitilgan) matnni namuna so'z bilan solishtirib moslik foizini hisoblaydi.",inputSchema:{type:'object',properties:{eshitilgan:{type:'string'},namuna_arabcha:{type:'string'},namuna_oqilishi:{type:'string'}},required:['eshitilgan','namuna_arabcha']},
   execute:({eshitilgan,namuna_arabcha,namuna_oqilishi})=>({moslik_foiz:scoreOf(eshitilgan,[namuna_arabcha,namuna_oqilishi||'',''])})}
 ];
@@ -1111,7 +1158,7 @@ function ai(){
  <p class="note">${MODES[chat.mode][1]} · ${S.premium?'Cheksiz':fl+' ta savol qoldi bugun'}</p>
  ${pr}
  <div class="chat" id="chat">${chat.msgs.length?'':`<div class="msg ai">${chat.mode==='pron'?"So'zni tinglang, keyin 🎙 bosib ayting. Nima noto'g'ri chiqqanini tushuntiraman.":"Assalomu alaykum! Men Lisan AI ustoziman. Darslar, grammatika, so'zlar, talaffuz yoki ilova haqida so'rang."}</div>
- ${chat.mode==='pron'?'':`<div class="chips">${(chat.mode==='check'?["أنا طالبة في المدرسة","ذهبت إلى السوق أمس","البيت كبيرة","هذا سيارة جديد"]:chat.mode==='talk'?["مرحبا! كيف حالك؟","أريد أن أتكلم عن عائلتي","Restoranda suhbat qilaylik"]:["Izofa va sifatning farqi nima?","«Kitob» so'zi qaysi darsda bor?","Premium qancha turadi?","Mening natijalarim qanday?","ع va ء ni qanday farqlab aytaman?","Qaysi darsdan boshlay?"]).map(s=>`<button data-sug="${esc(s)}">${esc(s)}</button>`).join('')}</div>`}`}</div>
+ ${chat.mode==='pron'?'':`<div class="chips">${(chat.mode==='check'?["أنا طالبة في المدرسة","ذهبت إلى السوق أمس","البيت كبيرة","هذا سيارة جديد"]:chat.mode==='talk'?["مرحبا! كيف حالك؟","أريد أن أتكلم عن عائلتي","Restoranda suhbat qilaylik"]:["Mening zaif joylarim qayerda?","ع harfini qanday aytaman?","«Choyxonada» dialogini tushuntir","Yozish mashqi qanday ishlaydi?","Premium'ni qanday sotib olaman?","Izofa va sifatning farqi nima?"]).map(s=>`<button data-sug="${esc(s)}">${esc(s)}</button>`).join('')}</div>`}`}</div>
  <form class="compose" id="compose"><div>${dic&&chat.mode!=='pron'?`<button class="mic" type="button" id="cmic" data-cmic="1" aria-label="Ovoz bilan yozish" style="${micT==='chat'&&AP.on?'background:#D13B3B':''}">${IC.mic}</button>`:''}${kbBtn('inp',chat.mode==='ask'?'uz':'ar')}<input id="inp" class="${chat.mode==='pron'?'ar':''}" placeholder="${chat.mode==='pron'?'Aytganingiz (ixtiyoriy yozing)…':'Xabar yozing…'}" autocomplete="off"><button class="btn" type="submit" aria-label="Yuborish">➤</button></div></form>`;
 }
 function drawChat(){
