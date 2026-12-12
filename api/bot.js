@@ -1,4 +1,4 @@
-import { db, getUser, getConfig, tg, isAdmin, decidePayment, appUrl, SECRET, fmt } from './_lib.js';
+import { db, getUser, getConfig, setConfig, tg, roleOf, isOwner, decidePayment, appUrl, SECRET, fmt } from './_lib.js';
 
 const esc = t => String(t || '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const mainKb = app => ({ inline_keyboard: [
@@ -73,6 +73,9 @@ export default async function handler(req, res) {
           caption: welcome(from.first_name, !ex),
           reply_markup: mainKb(app)
         });
+      } else if (m.text.startsWith('/resetpin') && isOwner(from.id)) {
+        const cfg = await getConfig(); const pins = cfg.pins || {}; delete pins[String(from.id)]; await setConfig('pins', pins);
+        await tg('sendMessage', { chat_id: m.chat.id, text: "🔐 Admin PIN o'chirildi. Admin panelga kirganingizda yangi PIN o'rnatasiz." });
       } else if (m.text.startsWith('/premium')) {
         await sendPremium(m.chat.id, app);
       } else if (m.text.startsWith('/help')) {
@@ -90,11 +93,11 @@ export default async function handler(req, res) {
       } else if (act === 'help') {
         await tg('answerCallbackQuery', { callback_query_id: q.id });
         await tg('sendMessage', { chat_id: q.message.chat.id, parse_mode: 'HTML', text: HELP, reply_markup: { inline_keyboard: [[{ text: "📖 Lisan'ni ochish", web_app: { url: app } }]] } });
-      } else if (!isAdmin(q.from.id)) {
+      } else if (!['owner', 'payments'].includes(roleOf(q.from.id, await getConfig()))) {
         await tg('answerCallbackQuery', { callback_query_id: q.id, text: 'Faqat admin uchun' });
       } else if (act === 'ok' || act === 'no') {
         const st = act === 'ok' ? 'tasdiqlandi' : 'rad etildi';
-        const r = await decidePayment(id, st);
+        const r = await decidePayment(id, st, q.from.id);
         await tg('answerCallbackQuery', { callback_query_id: q.id, text: r.already ? 'Avval hal qilingan' : st === 'tasdiqlandi' ? 'Tasdiqlandi ✅' : 'Rad etildi ❌' });
         if (q.message) await tg('editMessageCaption', { chat_id: q.message.chat.id, message_id: q.message.message_id, caption: (q.message.caption || '') + `\n\n${r.already ? 'Holat: ' + r.pay.status : st === 'tasdiqlandi' ? '✅ Tasdiqlandi' : '❌ Rad etildi'}` });
       }

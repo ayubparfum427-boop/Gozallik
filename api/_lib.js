@@ -9,7 +9,39 @@ const auth = () => (KEY ? { apikey: KEY, Authorization: `Bearer ${KEY}` } : { 'x
 export const BOT = process.env.BOT_TOKEN;
 export const SECRET = process.env.CRON_SECRET || '';
 export const ADMINS = (process.env.ADMIN_IDS || '').split(',').map(s => s.trim()).filter(Boolean);
-export const isAdmin = id => ADMINS.includes(String(id));
+export const isOwner = id => ADMINS.includes(String(id));
+/* Rollar: owner (hammasi), payments (to'lovlar, foydalanuvchilar), content (darslar, kontent) */
+export function roleOf(id, cfg) {
+  if (isOwner(id)) return 'owner';
+  const a = ((cfg && cfg.admins) || []).find(x => String(x.id) === String(id));
+  return a ? a.role : null;
+}
+export const isAdmin = (id, cfg) => !!roleOf(id, cfg);
+export const ROLE_ACTIONS = {
+  payments: ['stats', 'payments', 'decide', 'users', 'user', 'dm', 'grant', 'expiring', 'remindExpiring', 'revenue', 'export', 'pinChange'],
+  content: ['stats', 'saveContent', 'aiLesson', 'hard', 'pinChange']
+};
+export const can = (role, action) => role === 'owner' || (ROLE_ACTIONS[role] || []).includes(action);
+export async function adminIds(roles = ['owner', 'payments']) {
+  const cfg = await getConfig().catch(() => ({}));
+  const ids = new Set(roles.includes('owner') ? ADMINS : []);
+  ((cfg.admins) || []).forEach(a => { if (roles.includes(a.role)) ids.add(String(a.id)); });
+  return [...ids];
+}
+/* PIN sessiya tokeni (12 soat) */
+const TKEY = () => crypto.createHash('sha256').update('lisan-pin|' + (process.env.BOT_TOKEN || '') + '|' + (process.env.CRON_SECRET || '')).digest();
+export function signToken(id, hours = 12) {
+  const exp = Date.now() + hours * 3600e3;
+  const p = `${id}.${exp}`;
+  return p + '.' + crypto.createHmac('sha256', TKEY()).update(p).digest('hex').slice(0, 32);
+}
+export function checkToken(tok, id) {
+  const [a, b, c] = String(tok || '').split('.');
+  if (!a || a !== String(id) || !(+b > Date.now())) return false;
+  const want = crypto.createHmac('sha256', TKEY()).update(`${a}.${b}`).digest('hex').slice(0, 32);
+  return c && c.length === want.length && crypto.timingSafeEqual(Buffer.from(c), Buffer.from(want));
+}
+export const pinHash = (pin, salt) => crypto.createHash('sha256').update(salt + ':' + pin).digest('hex');
 
 /* ---- Supabase REST ---- */
 export async function db(path, { method = 'GET', body, prefer = 'return=representation', headers = {} } = {}) {
@@ -33,6 +65,12 @@ export async function getConfig() {
 }
 export async function setConfig(key, value) {
   await db('ln_config?on_conflict=key', { method: 'POST', body: { key, value, updated_at: new Date().toISOString() }, prefer: 'resolution=merge-duplicates' });
+}
+export async function rpc(fn, args = {}) {
+  return db(`rpc/${fn}`, { method: 'POST', body: args, prefer: 'return=representation' });
+}
+export async function logEvent(tg_id, kind, ref = null, ok = null) {
+  return db('ln_events', { method: 'POST', body: { tg_id, kind, ref, ok }, prefer: 'return=minimal' }).catch(() => {});
 }
 export async function getUser(id) {
   const r = await db(`ln_users?tg_id=eq.${Number(id)}&select=*`);
@@ -89,6 +127,14 @@ export async function tgPhoto(chat_id, buf, caption, reply_markup) {
   const r = await fetch(`https://api.telegram.org/bot${BOT}/sendPhoto`, { method: 'POST', body: f });
   return r.json().catch(() => ({}));
 }
+export async function tgDoc(chat_id, text, filename, caption) {
+  const f = new FormData();
+  f.append('chat_id', String(chat_id));
+  if (caption) f.append('caption', caption);
+  f.append('document', new Blob(['\ufeff' + text], { type: 'text/csv' }), filename);
+  const r = await fetch(`https://api.telegram.org/bot${BOT}/sendDocument`, { method: 'POST', body: f });
+  return r.json().catch(() => ({}));
+}
 export const appUrl = req => process.env.APP_URL || `https://${req.headers['x-forwarded-host'] || req.headers.host}`;
 
 /* ---- Helpers ---- */
@@ -105,17 +151,21 @@ export async function authed(req, res) {
 }
 
 /* To'lovni tasdiqlash yoki rad etish (admin panel va bot uchun umumiy) */
-export async function decidePayment(id, status) {
+export async function decidePayment(id, status, by = null) {
   const pay = (await db(`ln_payments?id=eq.${encodeURIComponent(id)}&select=*`))[0];
   if (!pay) throw new Error("To'lov topilmadi");
   if (pay.status !== 'kutilmoqda') return { pay, already: true };
-  await db(`ln_payments?id=eq.${pay.id}`, { method: 'PATCH', body: { status, decided_at: new Date().toISOString() } });
+  await db(`ln_payments?id=eq.${pay.id}`, { method: 'PATCH', body: { status, decided_at: new Date().toISOString(), decided_by: by } });
+  if (status === 'tasdiqlandi' && pay.promo) {
+    const pr = (await db(`ln_promos?code=eq.${encodeURIComponent(pay.promo)}&select=used`).catch(() => []))[0];
+    if (pr) await db(`ln_promos?code=eq.${encodeURIComponent(pay.promo)}`, { method: 'PATCH', body: { used: pr.used + 1 }, prefer: 'return=minimal' }).catch(() => {});
+  }
   const user = await getUser(pay.tg_id);
   if (status === 'tasdiqlandi') {
     const days = pay.plan === 'Yillik' ? 365 : 30;
     const base = premiumActive(user) ? new Date(user.premium_until) : new Date();
     const until = new Date(base.getTime() + days * 864e5).toISOString();
-    await db(`ln_users?tg_id=eq.${pay.tg_id}`, { method: 'PATCH', body: { premium_until: until } });
+    await db(`ln_users?tg_id=eq.${pay.tg_id}`, { method: 'PATCH', body: { premium_until: until, exp_notified_at: null } });
     await tg('sendMessage', { chat_id: pay.tg_id, text: `✅ To'lovingiz tasdiqlandi!\n\nPremium ${new Date(until).toLocaleDateString('ru-RU')} gacha faol. Barcha darslar ochildi. Omad! 📖` });
     // Referal bonusi: taklif qilgan do'stga +7 kun (faqat birinchi xariddan keyin)
     try {
@@ -133,7 +183,7 @@ export async function decidePayment(id, status) {
       }
     } catch (e) { /* bonus xatosi to'lovni to'xtatmaydi */ }
   } else {
-    await tg('sendMessage', { chat_id: pay.tg_id, text: "❌ To'lovingiz tasdiqlanmadi. Chek noto'g'ri yoki summa mos emas. Savol bo'lsa, adminga yozing." });
+    await tg('sendMessage', { chat_id: pay.tg_id, text: "❌ To'lovingiz tasdiqlanmadi: chek tasdiqlanmadi yoki summa mos kelmadi. Savol bo'lsa, shu botga yozing." });
   }
   return { pay: { ...pay, status } };
 }

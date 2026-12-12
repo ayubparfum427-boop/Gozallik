@@ -13,6 +13,7 @@ export default async function handler(req, res) {
     if (s.ai === false) return res.status(403).json({ error: "AI ustoz o'chirilgan", code: 'off' });
     const user = await getUser(v.user.id);
     if (!user) return res.status(401).json({ error: 'auth', code: 'auth' });
+    if (user.blocked) return res.status(403).json({ error: 'Hisobingiz bloklangan', code: 'blocked' });
 
     // Kunlik bepul limit (faqat yangi savolda hisoblanadi, vosita chaqiruvlarida emas)
     if (req.body.count && !premiumActive(user)) {
