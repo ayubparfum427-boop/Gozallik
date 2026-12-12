@@ -1314,9 +1314,15 @@ async function aiSample(input,opts={}){
  if(!S.premium){if(S.ai.d!==today())S.ai={d:today(),n:0}}
  return {text:out};
 }
+function gate(){
+ document.querySelector('.nav').style.display='none';
+ document.querySelector('.top').style.display='none';
+ V.innerHTML=`<div class="res" style="padding-top:70px"><div class="ar" style="font-size:96px;color:var(--g);line-height:1">لسان</div><h1 style="font-size:28px;margin:18px 0 8px">Lisan faqat Telegram'da ishlaydi</h1><p style="color:var(--mute);max-width:32ch;margin:0 auto 24px">Arab tilini o'rganish uchun ilovani Telegram bot orqali oching.</p><a id="tgo" class="btn" href="https://t.me/" style="text-decoration:none">Telegram'da ochish</a></div>`;
+ fetch('/api/info').then(r=>r.json()).then(j=>{if(j&&j.bot){const a=$('tgo');a.href='https://t.me/'+encodeURIComponent(j.bot);setTimeout(()=>{location.href=a.href},1500)}}).catch(()=>{});
+}
 async function boot(){
+ if(!INIT){gate();return}
  render();
- if(!INIT)return;
  try{
   const j=await api('me');
   ONLINE=true;ADMIN=!!j.admin;BOTU=j.bot;AION=!!j.ai;VOICE=j.voice||VOICE;
