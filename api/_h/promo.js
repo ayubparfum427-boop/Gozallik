@@ -1,5 +1,5 @@
-import { authed, getConfig } from './_lib.js';
-import { checkPromo } from './pay.js';
+import { authed, getConfig } from '../_lib.js';
+import { checkPromo } from '../pay.js';
 
 // Promokodni tekshirish (to'lov oynasida)
 export default async function handler(req, res) {

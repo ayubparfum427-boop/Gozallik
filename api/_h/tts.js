@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { authed, storagePut, publicUrl } from './_lib.js';
+import { authed, storagePut, publicUrl } from '../_lib.js';
 
 const VOICE = process.env.ELEVENLABS_VOICE_ID || 'JBFqnCBsd6RMkjVDRZzb';
 

@@ -1,4 +1,4 @@
-import { db, tg, appUrl, SECRET } from './_lib.js';
+import { db, tg, appUrl, SECRET } from '../_lib.js';
 
 // Har 5 daqiqada (Supabase pg_cron): rejali xabarlar va muddati tugayotgan Premium eslatmalari
 const userFilter = t => {

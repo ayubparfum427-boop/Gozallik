@@ -1,4 +1,4 @@
-import { tg, setConfig, appUrl, SECRET, BOT } from './_lib.js';
+import { tg, setConfig, appUrl, SECRET, BOT } from '../_lib.js';
 
 // Bir martalik sozlash: /api/setup?key=CRON_SECRET
 export default async function handler(req, res) {

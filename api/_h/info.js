@@ -1,4 +1,4 @@
-import { getConfig } from './_lib.js';
+import { getConfig } from '../_lib.js';
 
 // Ochiq ma'lumot: bot nomi (brauzerda ochilganda Telegram'ga yo'naltirish uchun)
 export default async function handler(req, res) {

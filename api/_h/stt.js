@@ -1,4 +1,4 @@
-import { authed } from './_lib.js';
+import { authed } from '../_lib.js';
 
 // O'quvchi ovozini arabcha matnga aylantiradi (talaffuzni tekshirish uchun)
 export default async function handler(req, res) {

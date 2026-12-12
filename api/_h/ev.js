@@ -1,4 +1,4 @@
-import { authed, db } from './_lib.js';
+import { authed, db } from '../_lib.js';
 
 // Statistika uchun voqealar: ilova ochildi, dars ochildi/tugadi, test javobi, AI savol, talaffuz, yozish
 const KINDS = ['open', 'lopen', 'ldone', 'qa', 'ai', 'pron', 'write', 'dial', 'story', 'place'];

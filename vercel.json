@@ -1,8 +1,61 @@
 {
-  "regions": ["icn1"],
-  "crons": [{ "path": "/api/cron", "schedule": "0 13 * * *" }],
-  "functions": { "api/*.js": { "maxDuration": 60 } },
+  "regions": [
+    "icn1"
+  ],
+  "crons": [
+    {
+      "path": "/api/cron",
+      "schedule": "0 13 * * *"
+    }
+  ],
+  "functions": {
+    "api/*.js": {
+      "maxDuration": 60
+    }
+  },
   "headers": [
-    { "source": "/banner.jpg", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] }
+    {
+      "source": "/banner.jpg",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/promo",
+      "destination": "/api/x?fn=promo"
+    },
+    {
+      "source": "/api/ev",
+      "destination": "/api/x?fn=ev"
+    },
+    {
+      "source": "/api/save",
+      "destination": "/api/x?fn=save"
+    },
+    {
+      "source": "/api/info",
+      "destination": "/api/x?fn=info"
+    },
+    {
+      "source": "/api/tts",
+      "destination": "/api/x?fn=tts"
+    },
+    {
+      "source": "/api/stt",
+      "destination": "/api/x?fn=stt"
+    },
+    {
+      "source": "/api/tick",
+      "destination": "/api/x?fn=tick"
+    },
+    {
+      "source": "/api/setup",
+      "destination": "/api/x?fn=setup"
+    }
   ]
 }

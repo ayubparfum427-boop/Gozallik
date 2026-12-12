@@ -1,4 +1,4 @@
-import { authed, db } from './_lib.js';
+import { authed, db } from '../_lib.js';
 
 const DROP = ['premium', 'pending', 'admin', 'ai'];
 
