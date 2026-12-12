@@ -2,6 +2,10 @@ import crypto from 'node:crypto';
 
 export const SB = process.env.SUPABASE_URL;
 const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+// Service role kaliti bo'lmasa, Supabase'dagi ln-proxy ko'prigi orqali ishlaymiz
+const PROXY = process.env.LN_PROXY_KEY;
+const BASE = KEY ? SB : `${SB}/functions/v1/ln-proxy`;
+const auth = () => (KEY ? { apikey: KEY, Authorization: `Bearer ${KEY}` } : { 'x-ln-key': PROXY || '' });
 export const BOT = process.env.BOT_TOKEN;
 export const SECRET = process.env.CRON_SECRET || '';
 export const ADMINS = (process.env.ADMIN_IDS || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -9,9 +13,9 @@ export const isAdmin = id => ADMINS.includes(String(id));
 
 /* ---- Supabase REST ---- */
 export async function db(path, { method = 'GET', body, prefer = 'return=representation', headers = {} } = {}) {
-  const r = await fetch(`${SB}/rest/v1/${path}`, {
+  const r = await fetch(`${BASE}/rest/v1/${path}`, {
     method,
-    headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', Prefer: prefer, ...headers },
+    headers: { ...auth(), 'Content-Type': 'application/json', Prefer: prefer, ...headers },
     body: body === undefined ? undefined : JSON.stringify(body)
   });
   const t = await r.text();
@@ -19,7 +23,7 @@ export async function db(path, { method = 'GET', body, prefer = 'return=represen
   return t ? JSON.parse(t) : null;
 }
 export async function count(path) {
-  const r = await fetch(`${SB}/rest/v1/${path}`, { method: 'HEAD', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, Prefer: 'count=exact', Range: '0-0' } });
+  const r = await fetch(`${BASE}/rest/v1/${path}`, { method: 'HEAD', headers: { ...auth(), Prefer: 'count=exact', Range: '0-0' } });
   const cr = r.headers.get('content-range') || '*/0';
   return Number(cr.split('/')[1]) || 0;
 }
@@ -37,16 +41,16 @@ export async function getUser(id) {
 
 /* ---- Storage ---- */
 export async function storagePut(bucket, path, buf, type) {
-  const r = await fetch(`${SB}/storage/v1/object/${bucket}/${path}`, {
+  const r = await fetch(`${BASE}/storage/v1/object/${bucket}/${path}`, {
     method: 'POST',
-    headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': type, 'x-upsert': 'true' },
+    headers: { ...auth(), 'Content-Type': type, 'x-upsert': 'true' },
     body: buf
   });
   if (!r.ok) throw new Error(`storage ${r.status}: ${(await r.text()).slice(0, 200)}`);
 }
 export async function storageSign(bucket, path, expiresIn = 3600) {
-  const r = await fetch(`${SB}/storage/v1/object/sign/${bucket}/${path}`, {
-    method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn })
+  const r = await fetch(`${BASE}/storage/v1/object/sign/${bucket}/${path}`, {
+    method: 'POST', headers: { ...auth(), 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn })
   });
   if (!r.ok) return null;
   const j = await r.json();
